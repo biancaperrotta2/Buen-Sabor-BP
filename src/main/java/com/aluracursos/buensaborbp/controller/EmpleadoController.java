@@ -43,8 +43,10 @@ public class EmpleadoController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<EmpleadoFullResponse> actualizar(@PathVariable Long id, @Valid @RequestBody EmpleadoRequest request) {
-        return ResponseEntity.ok(empleadoService.actualizarEmpleado(id, request));
+    public ResponseEntity<EmpleadoFullResponse> actualizar(@PathVariable Long id,
+                                                          @Valid @RequestBody com.aluracursos.buensaborbp.dto.EmpleadoEdicionRequest request,
+                                                          @AuthenticationPrincipal Usuario actual) {
+        return ResponseEntity.ok(empleadoService.actualizarEmpleado(id, request, actual != null ? actual.getId_usuario() : null));
     }
 
     @DeleteMapping("/{id}")

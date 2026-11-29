@@ -4,6 +4,10 @@ import com.aluracursos.buensaborbp.entity.Empleado;
 import com.aluracursos.buensaborbp.dto.EmpleadoBaseResponse;
 import com.aluracursos.buensaborbp.dto.EmpleadoFullResponse;
 import com.aluracursos.buensaborbp.dto.EmpleadoRequest;
+import com.aluracursos.buensaborbp.dto.EmpleadoEdicionRequest;
+import com.aluracursos.buensaborbp.entity.Enums.Rol;
+import com.aluracursos.buensaborbp.infra.security.FirebaseUserMirrorService;
+import com.aluracursos.buensaborbp.repository.UsuarioRepository;
 import com.aluracursos.buensaborbp.dto.PageResponse;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.data.domain.Pageable;
@@ -20,12 +24,17 @@ public class EmpleadoServiceImpl extends BaseServiceImpl<Empleado, Long> impleme
     private final EmpleadoRepository empleadoRepository;
     private final EmpleadoMapper empleadoMapper;
     private final PasswordEncoder passwordEncoder; 
+    private final UsuarioRepository usuarioRepository;
+    private final FirebaseUserMirrorService firebase;
 
-    public EmpleadoServiceImpl(EmpleadoRepository empleadoRepository, EmpleadoMapper empleadoMapper, PasswordEncoder passwordEncoder) {
+    public EmpleadoServiceImpl(EmpleadoRepository empleadoRepository, EmpleadoMapper empleadoMapper, PasswordEncoder passwordEncoder,
+                               UsuarioRepository usuarioRepository, FirebaseUserMirrorService firebase) {
         super(empleadoRepository);
         this.empleadoRepository = empleadoRepository;
         this.empleadoMapper = empleadoMapper;
         this.passwordEncoder = passwordEncoder; 
+        this.usuarioRepository = usuarioRepository;
+        this.firebase = firebase;
     }
 
     @Override
@@ -56,11 +65,30 @@ public class EmpleadoServiceImpl extends BaseServiceImpl<Empleado, Long> impleme
     
     @Override
     @Transactional
-    public EmpleadoFullResponse actualizarEmpleado(Long id, EmpleadoRequest request) {
+    public EmpleadoFullResponse actualizarEmpleado(Long id, EmpleadoEdicionRequest request, Long idActual) {
         Empleado empleado = empleadoRepository.findById(id).orElseThrow(() -> new EntityNotFoundException("Empleado no encontrado"));
-        empleadoMapper.updateEntity(request, empleado);
-        empleado = empleadoRepository.save(empleado);
-        return empleadoMapper.toFullResponse(empleado);
+        if (request.rol() == Rol.CLIENTE) {
+            throw new IllegalArgumentException("Un empleado no puede tener el cargo Cliente");
+        }
+        // Si el admin se cambiara su propio cargo perdería el acceso a esta pantalla (y quizás no
+        // quede ningún otro admin para devolvérselo).
+        if (id.equals(idActual) && request.rol() != empleado.getRol()) {
+            throw new IllegalArgumentException("No podés cambiar tu propio cargo");
+        }
+        String email = request.email().trim().toLowerCase();
+        usuarioRepository.findByEmail(email)
+                .filter(otro -> !otro.getId_usuario().equals(empleado.getId_usuario()))
+                .ifPresent(otro -> {
+                    throw new IllegalStateException("Ese email ya está en uso por otra cuenta");
+                });
+        // Si tuviera cuenta espejo en Firebase, se mantiene con el mismo email (si la rechaza, no se cambia nada).
+        if (!email.equalsIgnoreCase(empleado.getEmail()) && empleado.getFirebaseUid() != null) {
+            firebase.actualizarEmail(empleado.getFirebaseUid(), email);
+        }
+        empleado.setEmail(email);
+        empleado.setTelefono(request.telefono().trim());
+        empleado.setRol(request.rol());
+        return empleadoMapper.toFullResponse(empleadoRepository.save(empleado));
     }
     
     
