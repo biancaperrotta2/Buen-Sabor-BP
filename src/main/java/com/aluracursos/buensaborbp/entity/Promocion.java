@@ -75,7 +75,8 @@ public class Promocion extends Articulo {
         }
 
         for (PromocionDetalle detalle : promocionDetalle) {
-            Articulo articulo = detalle.getArticulos();
+            // unproxy: con un proxy de Articulo el instanceof de abajo daría falso para un insumo.
+            Articulo articulo = (Articulo) org.hibernate.Hibernate.unproxy(detalle.getArticulos());
             if (articulo == null) {
                 throw new IllegalStateException("El detalle de promoción debe tener un artículo asociado");
             }
@@ -150,46 +151,37 @@ public class Promocion extends Articulo {
                 .allMatch(d -> d.getArticulos() != null && d.getArticulos().hayStockPara(d.getCantidad() * cantidad));
     }
 
+    // Cada componente recibe la cantidad tal como está escrita en la promo (ej. 500 de un insumo en
+    // gramos) y la convierte él mismo a su unidad base, igual que hace un plato con su receta.
+    // Antes la promo convertía y el insumo volvía a convertir (500 g se reservaban como 0,0005 kg).
+    // Llamar al método del componente (en vez de preguntar "instanceof") también funciona si
+    // Hibernate entrega el componente como proxy de Articulo, donde instanceof da falso siempre.
+    @Override
     public void reservarStock(double cantidad, String articuloPadreNombre) {
         for (PromocionDetalle detalle : this.getPromocionDetalle()) {
-            Articulo articulo = detalle.getArticulos();
-            double cantTotal = detalle.getCantidad() * cantidad;
-
-            if (articulo instanceof ArticuloManufacturado manufacturado) {
-                manufacturado.reservarStock(cantTotal, articuloPadreNombre);
-            } else if (articulo instanceof ArticuloInsumo insumo) {
-                double requerido = insumo.convertirACantidadBase(cantTotal);
-                insumo.reservarStock(requerido, articuloPadreNombre);
-            }
+            componente(detalle).reservarStock(detalle.getCantidad() * cantidad, articuloPadreNombre);
         }
     }
 
+    @Override
     public void liberarStock(double cantidad) {
         for (PromocionDetalle detalle : this.getPromocionDetalle()) {
-            Articulo articulo = detalle.getArticulos();
-            double cantTotal = detalle.getCantidad() * cantidad;
-
-            if (articulo instanceof ArticuloManufacturado manufacturado) {
-                manufacturado.liberarStock(cantTotal);
-            } else if (articulo instanceof ArticuloInsumo insumo) {
-                double requerido = insumo.convertirACantidadBase(cantTotal);
-                insumo.liberarStock(requerido);
-            }
+            componente(detalle).liberarStock(detalle.getCantidad() * cantidad);
         }
     }
 
+    @Override
     public void confirmarStock(double cantidad) {
         for (PromocionDetalle detalle : this.getPromocionDetalle()) {
-            Articulo articulo = detalle.getArticulos();
-            double cantTotal = detalle.getCantidad() * cantidad;
-
-            if (articulo instanceof ArticuloManufacturado manufacturado) {
-                manufacturado.confirmarStock(cantTotal);
-            } else if (articulo instanceof ArticuloInsumo insumo) {
-                double requerido = insumo.convertirACantidadBase(cantTotal);
-                insumo.confirmarStock(requerido);
-            }
+            componente(detalle).confirmarStock(detalle.getCantidad() * cantidad);
         }
+    }
+
+    private Articulo componente(PromocionDetalle detalle) {
+        if (detalle.getArticulos() == null) {
+            throw new IllegalStateException("La promoción " + getNombre() + " tiene un ítem sin artículo");
+        }
+        return detalle.getArticulos();
     }
 }
 
