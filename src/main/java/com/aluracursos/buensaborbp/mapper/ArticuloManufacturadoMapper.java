@@ -18,6 +18,7 @@ public interface ArticuloManufacturadoMapper {
     @Mapping(target = "tiempoEstimado", source = "tiempoEstimadoMinutos")
     @Mapping(target = "categoria", qualifiedByName = "categoriaBaseConPadre")
     @Mapping(target = "disponible", expression = "java(entity.hayStockPara(1))")
+    @Mapping(target = "nivelStock", expression = "java(com.aluracursos.buensaborbp.dto.NivelStock.deProducto(entity))")
     ArticuloManufacturadoBaseResponse toBaseResponse(ArticuloManufacturado entity);
 
     @Mapping(target = "denominacion", source = "nombre")
@@ -27,6 +28,7 @@ public interface ArticuloManufacturadoMapper {
     @Mapping(target = "unidadMedida", expression = "java(entity.getUnidadMedidaEnum() == null ? null : entity.getUnidadMedidaEnum().getDenominacion())")
     @Mapping(target = "unidadAbreviatura", expression = "java(entity.getUnidadMedidaEnum() == null ? null : entity.getUnidadMedidaEnum().getAbreviatura())")
     @Mapping(target = "disponible", expression = "java(entity.hayStockPara(1))")
+    @Mapping(target = "nivelStock", expression = "java(com.aluracursos.buensaborbp.dto.NivelStock.deProducto(entity))")
     ArticuloManufacturadoFullResponse toFullResponse(ArticuloManufacturado entity);
 
     @Mapping(target = "nombre", source = "denominacion")

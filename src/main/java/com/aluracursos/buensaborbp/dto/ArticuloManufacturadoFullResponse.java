@@ -25,7 +25,9 @@ public record ArticuloManufacturadoFullResponse(
         Boolean activo,
         // Diálogo de detalle (figura 53): "Stock suficiente" o "Sin stock" y la última modificación.
         Boolean disponible,
-        java.time.LocalDateTime fechaModificacion
+        java.time.LocalDateTime fechaModificacion,
+        // Color de disponibilidad según el peor ingrediente (null = sin receta).
+        NivelStock nivelStock
 ) {
 }
 

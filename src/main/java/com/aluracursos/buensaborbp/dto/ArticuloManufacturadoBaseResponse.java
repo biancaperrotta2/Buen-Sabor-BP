@@ -14,5 +14,7 @@ public record ArticuloManufacturadoBaseResponse(
     Integer tiempoEstimado,
     CategoriaBaseResponse categoria,
     // false = falta algún ingrediente para preparar 1: el menú lo muestra "Sin stock".
-    Boolean disponible
+    Boolean disponible,
+    // Columna "Disponibilidad" de la tabla de admin: color del peor ingrediente (null = sin receta).
+    NivelStock nivelStock
 ) { }
