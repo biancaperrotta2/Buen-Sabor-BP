@@ -33,4 +33,41 @@ public class FirebaseUserMirrorService {
             return null;
         }
     }
+
+    // Cambio de email desde "Mi perfil": si Firebase no lo acepta, el cambio NO se hace (si no,
+    // "¿Olvidaste tu contraseña?" mandaría el mail a la dirección vieja).
+    public void actualizarEmail(String uid, String nuevoEmail) {
+        try {
+            FirebaseAuth.getInstance().updateUser(new UserRecord.UpdateRequest(uid).setEmail(nuevoEmail));
+        } catch (FirebaseAuthException e) {
+            log.warn("Firebase rechazó el cambio de email del uid {}: {}", uid, e.getMessage());
+            String codigo = e.getAuthErrorCode() != null ? e.getAuthErrorCode().name() : "";
+            if (codigo.equals("EMAIL_ALREADY_EXISTS")) {
+                throw new IllegalStateException("Ese email ya está en uso por otra cuenta");
+            }
+            throw new IllegalStateException("No se pudo actualizar el email en este momento. Probá de nuevo más tarde.");
+        }
+    }
+
+    // Cambio de contraseña desde "Mi perfil": mantiene la cuenta espejo con la misma clave. Si
+    // falla no frena el cambio (la contraseña real es la de nuestra base); queda en el log.
+    public void actualizarContrasena(String uid, String nuevaContrasena) {
+        try {
+            FirebaseAuth.getInstance().updateUser(new UserRecord.UpdateRequest(uid).setPassword(nuevaContrasena));
+        } catch (FirebaseAuthException e) {
+            log.warn("No se pudo actualizar la contraseña espejo en Firebase del uid {}: {}", uid, e.getMessage());
+        }
+    }
+
+    // Para quien reseteó la contraseña con Firebase (la de nuestra base quedó vieja): el frontend
+    // inicia sesión en Firebase con la contraseña que escribió y manda el idToken como prueba.
+    // Devuelve el uid si el token es válido, o null si no lo es.
+    public String uidDeToken(String idToken) {
+        try {
+            return FirebaseAuth.getInstance().verifyIdToken(idToken).getUid();
+        } catch (FirebaseAuthException | IllegalArgumentException e) {
+            log.info("idToken de Firebase inválido al confirmar un cambio de perfil: {}", e.getMessage());
+            return null;
+        }
+    }
 }

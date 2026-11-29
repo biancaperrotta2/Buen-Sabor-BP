@@ -101,6 +101,11 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.FORBIDDEN, ex.getMessage(), request);
     }
 
+    @ExceptionHandler(ContrasenaIncorrectaException.class)
+    public ResponseEntity<ApiError> handleContrasenaIncorrecta(ContrasenaIncorrectaException ex, HttpServletRequest request) {
+        return build(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage(), request);
+    }
+
     // AccessDeniedException lanzada por un @PreAuthorize que falla dentro de un controller.
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiError> handleAccessDenied(AccessDeniedException ex, HttpServletRequest request) {

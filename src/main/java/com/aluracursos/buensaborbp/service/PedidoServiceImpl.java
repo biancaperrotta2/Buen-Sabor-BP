@@ -175,6 +175,9 @@ public class PedidoServiceImpl extends BaseServiceImpl<Pedido, Long> implements 
             if (!esDomicilioDelCliente) {
                 throw new AccessDeniedException("El domicilio indicado no pertenece al cliente");
             }
+            if (!domicilioEncontrado.isActivo()) {
+                throw new IllegalArgumentException("Esa dirección fue eliminada. Elegí otra en el carrito.");
+            }
             domicilio = domicilioEncontrado;
             domicilioSnapshot = domicilio.getCalle() + " " + domicilio.getNumero();
             // Si el cliente no escribió una aclaración puntual, va la guardada en la dirección.
@@ -197,6 +200,8 @@ public class PedidoServiceImpl extends BaseServiceImpl<Pedido, Long> implements 
             .cliente(cliente)
             .domicilio(domicilio)
             .domicilioSnapshot(domicilioSnapshot)
+            .latitudEntrega(domicilio != null ? domicilio.getLatitud() : null)
+            .longitudEntrega(domicilio != null ? domicilio.getLongitud() : null)
             .detallePedidos(new ArrayList<>())
             .build();
 
@@ -415,6 +420,8 @@ public class PedidoServiceImpl extends BaseServiceImpl<Pedido, Long> implements 
         return new PedidoGestionResponse(
             p.getId(), p.getFechaPedido(), p.getHoraEstimadaFinalizacion(), p.getEstado(), p.getEstadoPago(),
             p.getFormaPago(), p.getTipoEnvio(), p.getTotal(), p.getGastosEnvio(), p.getDescuento(), direccion,
+            p.getTipoEnvio() == TipoEnvio.DELIVERY ? p.getLatitudEntrega() : null,
+            p.getTipoEnvio() == TipoEnvio.DELIVERY ? p.getLongitudEntrega() : null,
             cliente, repartidor, historial, datosDePago(p), p.getAclaraciones(),
             pedidoMapper.toItemsCocina(p.getDetallePedidos()),
             p.getFactura() != null ? p.getFactura().getId() : null,

@@ -132,6 +132,41 @@ public class ClienteServiceImpl extends BaseServiceImpl<Cliente, Long> implement
     public List<DomicilioBaseResponse> misDomicilios(Long clienteId) {
         Cliente cliente = clienteRepository.findById(clienteId)
                 .orElseThrow(() -> new EntityNotFoundException("Cliente no encontrado"));
-        return domicilioMapper.toBaseResponseList(cliente.getDomicilio());
+        if (cliente.getDomicilio() == null) return List.of();
+        return domicilioMapper.toBaseResponseList(cliente.getDomicilio().stream()
+                .filter(Domicilio::isActivo)
+                .toList());
+    }
+
+    @Override
+    @Transactional
+    public DomicilioFullResponse editarDomicilio(Long clienteId, Long domicilioId, DomicilioRequest request) {
+        Domicilio domicilio = domicilioPropio(clienteId, domicilioId);
+        Ciudad ciudad = ciudadRepository.findById(request.idCiudad())
+                .orElseThrow(() -> new EntityNotFoundException("La ciudad seleccionada no existe"));
+        // Los pedidos ya hechos guardan su propia copia del texto y las coordenadas, así que
+        // editar la dirección no los cambia.
+        domicilioMapper.updateEntityFromDto(request, domicilio);
+        domicilio.setCiudad(ciudad);
+        return domicilioMapper.toFullResponse(domicilioRepository.save(domicilio));
+    }
+
+    @Override
+    @Transactional
+    public void eliminarDomicilio(Long clienteId, Long domicilioId) {
+        Domicilio domicilio = domicilioPropio(clienteId, domicilioId);
+        // Baja lógica: los pedidos viejos siguen apuntando a esta fila.
+        domicilio.setActivo(false);
+        domicilioRepository.save(domicilio);
+    }
+
+    // La dirección tiene que ser una de las guardadas (y activas) del cliente: nadie edita la de otro.
+    private Domicilio domicilioPropio(Long clienteId, Long domicilioId) {
+        Cliente cliente = clienteRepository.findById(clienteId)
+                .orElseThrow(() -> new EntityNotFoundException("Cliente no encontrado"));
+        return (cliente.getDomicilio() == null ? List.<Domicilio>of() : cliente.getDomicilio()).stream()
+                .filter(d -> d.getId().equals(domicilioId) && d.isActivo())
+                .findFirst()
+                .orElseThrow(() -> new EntityNotFoundException("No encontramos esa dirección entre las tuyas"));
     }
 }

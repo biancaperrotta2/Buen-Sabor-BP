@@ -80,4 +80,18 @@ public class ClienteController {
     public ResponseEntity<List<DomicilioBaseResponse>> misDomicilios(@AuthenticationPrincipal Usuario usuario) {
         return ResponseEntity.ok(clienteService.misDomicilios(usuario.getId_usuario()));
     }
+
+    // "Mis direcciones" (historia #7, figuras 15 y 16): solo sobre direcciones propias.
+    @PutMapping("/me/domicilios/{id}")
+    public ResponseEntity<DomicilioFullResponse> editarMiDomicilio(@AuthenticationPrincipal Usuario usuario,
+                                                                    @PathVariable Long id,
+                                                                    @Valid @RequestBody DomicilioRequest request) {
+        return ResponseEntity.ok(clienteService.editarDomicilio(usuario.getId_usuario(), id, request));
+    }
+
+    @DeleteMapping("/me/domicilios/{id}")
+    public ResponseEntity<Void> eliminarMiDomicilio(@AuthenticationPrincipal Usuario usuario, @PathVariable Long id) {
+        clienteService.eliminarDomicilio(usuario.getId_usuario(), id);
+        return ResponseEntity.noContent().build();
+    }
 }

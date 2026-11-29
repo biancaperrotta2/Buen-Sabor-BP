@@ -133,6 +133,11 @@ public class Pedido {
     // Guarda el domicilio textual del momento del pedido
     private String domicilioSnapshot;
 
+    // Coordenadas del domicilio al momento del pedido (para el mapa de Órdenes y del repartidor);
+    // copiadas como el texto, así editar la dirección después no cambia pedidos ya hechos.
+    private Double latitudEntrega;
+    private Double longitudEntrega;
+
     // === MÉTODOS ===
 
     // Retiro en el local: 10% de descuento sobre el subtotal de productos (política del negocio).

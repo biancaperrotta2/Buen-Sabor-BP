@@ -27,6 +27,10 @@ public record PedidoGestionResponse(
     BigDecimal descuento,
     // Dirección completa para el mapa ("Calle 123, Ciudad"); null si es retiro en el local.
     String direccionEnvio,
+    // Punto que el cliente marcó en el mapa al cargar la dirección; null en pedidos anteriores
+    // al 2026-11-29 o si es retiro (el mapa usa entonces la dirección escrita).
+    Double latitudEntrega,
+    Double longitudEntrega,
     Cliente cliente,
     Repartidor repartidor,
     List<CambioEstado> historial,

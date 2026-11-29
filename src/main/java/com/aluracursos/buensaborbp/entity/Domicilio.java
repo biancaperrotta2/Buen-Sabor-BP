@@ -25,6 +25,14 @@ public class Domicilio {
     private String alias;
     private boolean activo;
 
+    // Barrio o localidad, texto libre (figura 14); no cambia el costo de envío, que es por ciudad.
+    private String localidad;
+
+    // Punto que el cliente marcó en el mapa (figura 14, "Coordenadas"). Las direcciones cargadas
+    // antes del 2026-11-29 no las tienen; el mapa de Órdenes usa entonces la dirección escrita.
+    private Double latitud;
+    private Double longitud;
+
     @ManyToOne
     @JoinColumn(name = "id_ciudad")
     private Ciudad ciudad;
