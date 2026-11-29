@@ -29,6 +29,9 @@ public interface ArticuloInsumoMapper {
     @Mapping(target = "stockMaximo", expression = "java(entity.getStockMaximo() == null ? null : entity.convertirDesdeCantidadBase(entity.getStockMaximo()))")
     @Mapping(target = "imagenUrl", expression = "java(entity.getImagenes() == null || entity.getImagenes().isEmpty() ? null : entity.getImagenes().get(0).getUrlImagen())")
     @Mapping(target = "nivelStock", expression = "java(com.aluracursos.buensaborbp.dto.NivelStock.de(entity.getStockActual(), entity.getStockMinimo(), entity.getStockMaximo()))")
+    // Sin el mapeo calificado MapStruct arma el suyo y entra en bucle padre -> subcategorías -> padre
+    // apenas un insumo está en una subcategoría (ej. cervezas en "Bebidas con alcohol").
+    @Mapping(target = "categoria", qualifiedByName = "categoriaBaseConPadre")
     ArticuloInsumoBaseResponse toBaseResponse(ArticuloInsumo entity);
 
     @Mapping(target = "denominacion", source = "nombre")
@@ -46,6 +49,7 @@ public interface ArticuloInsumoMapper {
     @Mapping(target = "denominacion", source = "nombre")
     @Mapping(target = "imagenUrl", expression = "java(entity.getImagenes() == null || entity.getImagenes().isEmpty() ? null : entity.getImagenes().get(0).getUrlImagen())")
     @Mapping(target = "disponible", expression = "java(entity.hayStockPara(1))")
+    @Mapping(target = "categoria", qualifiedByName = "categoriaBaseConPadre")
     InsumoMenuResponse toMenuResponse(ArticuloInsumo entity);
 
     @Mapping(target = "nombre", source = "denominacion")
