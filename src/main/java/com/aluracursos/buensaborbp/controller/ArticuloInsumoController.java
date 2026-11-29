@@ -37,6 +37,7 @@ public class ArticuloInsumoController {
 
     private final ArticuloInsumoServiceImpl servicio;
     private final ExistenciaInsumoService existenciaService;
+    private final com.aluracursos.buensaborbp.service.ActivacionArticuloService activacionService;
 
     //GET - Lista todos los insumos, con búsqueda + paginado + orden para la tabla de admin
     // El cocinero también la usa: para elegir los insumos de la receta de un semielaborado.
@@ -92,6 +93,20 @@ public class ArticuloInsumoController {
 
         ArticuloInsumoFullResponse actualizado = servicio.update(id, request);
         return ResponseEntity.ok(actualizado);
+    }
+
+    // Baja lógica desde la tabla de Insumos: deja de salir en el menú y en los buscadores de recetas;
+    // no si está en un combo activo.
+    @org.springframework.web.bind.annotation.PatchMapping("/{id}/desactivar")
+    public ResponseEntity<Void> desactivar(@PathVariable Long id) {
+        activacionService.cambiarActivo(id, false, com.aluracursos.buensaborbp.entity.ArticuloInsumo.class);
+        return ResponseEntity.noContent().build();
+    }
+
+    @org.springframework.web.bind.annotation.PatchMapping("/{id}/activar")
+    public ResponseEntity<Void> activar(@PathVariable Long id) {
+        activacionService.cambiarActivo(id, true, com.aluracursos.buensaborbp.entity.ArticuloInsumo.class);
+        return ResponseEntity.noContent().build();
     }
 
     //DELETE - Elimina un insumo

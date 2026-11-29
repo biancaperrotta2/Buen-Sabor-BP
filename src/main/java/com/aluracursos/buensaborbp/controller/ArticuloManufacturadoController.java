@@ -27,6 +27,7 @@ public class ArticuloManufacturadoController {
 
     private final ArticuloManufacturadoService articuloManufacturadoService;
     private final ExistenciaSemielaboradoService existenciaService;
+    private final com.aluracursos.buensaborbp.service.ActivacionArticuloService activacionService;
 
     @GetMapping
     public ResponseEntity<List<ArticuloManufacturadoBaseResponse>> listar() {
@@ -118,6 +119,21 @@ public class ArticuloManufacturadoController {
     @PreAuthorize("hasAnyRole('ADMIN','COCINERO')")
     public ResponseEntity<ArticuloManufacturadoFullResponse> actualizar(@PathVariable Long id, @Valid @RequestBody ArticuloManufacturadoRequest request) {
         return ResponseEntity.ok(articuloManufacturadoService.update(id, request));
+    }
+
+    // Baja lógica desde la tabla de Productos: deja de salir en el menú; no si está en un combo activo.
+    @PatchMapping("/{id}/desactivar")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> desactivar(@PathVariable Long id) {
+        activacionService.cambiarActivo(id, false, com.aluracursos.buensaborbp.entity.ArticuloManufacturado.class);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/{id}/activar")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> activar(@PathVariable Long id) {
+        activacionService.cambiarActivo(id, true, com.aluracursos.buensaborbp.entity.ArticuloManufacturado.class);
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/{id}")

@@ -16,5 +16,7 @@ public record ArticuloManufacturadoBaseResponse(
     // false = falta algún ingrediente para preparar 1: el menú lo muestra "Sin stock".
     Boolean disponible,
     // Columna "Disponibilidad" de la tabla de admin: color del peor ingrediente (null = sin receta).
-    NivelStock nivelStock
+    NivelStock nivelStock,
+    // Tabla de admin: Activo / Inactivo (el menú público solo trae activos).
+    Boolean activo
 ) { }
