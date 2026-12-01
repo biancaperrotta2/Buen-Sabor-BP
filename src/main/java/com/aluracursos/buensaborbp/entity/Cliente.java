@@ -12,7 +12,7 @@ import java.util.List;
 @NoArgsConstructor
 @SuperBuilder
 public class Cliente extends Usuario{
-    @Column(nullable = false)
+    // Opcional: el registro (historia #4) no la pide.
     private LocalDate fechaNacimiento;
 
     @Builder.Default

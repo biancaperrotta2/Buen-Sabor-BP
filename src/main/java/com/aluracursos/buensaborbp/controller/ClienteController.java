@@ -3,6 +3,8 @@ package com.aluracursos.buensaborbp.controller;
 import com.aluracursos.buensaborbp.dto.ClienteBaseResponse;
 import com.aluracursos.buensaborbp.dto.ClienteFullResponse;
 import com.aluracursos.buensaborbp.dto.ClienteRequest;
+import com.aluracursos.buensaborbp.dto.RegistroClienteRequest;
+import com.aluracursos.buensaborbp.service.RegistroClienteService;
 import com.aluracursos.buensaborbp.dto.DomicilioBaseResponse;
 import com.aluracursos.buensaborbp.dto.DomicilioFullResponse;
 import com.aluracursos.buensaborbp.dto.DomicilioRequest;
@@ -27,11 +29,12 @@ import java.util.List;
 public class ClienteController {
 
     private final ClienteService clienteService;
+    private final RegistroClienteService registroClienteService;
 
     // POST público: autorregistro de clientes, sin token (igual que /login)
     @PostMapping("/registro")
-    public ResponseEntity<ClienteFullResponse> registrarse(@Valid @RequestBody ClienteRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(clienteService.crearCliente(request));
+    public ResponseEntity<ClienteFullResponse> registrarse(@Valid @RequestBody RegistroClienteRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(registroClienteService.registrar(request));
     }
 
     @GetMapping
