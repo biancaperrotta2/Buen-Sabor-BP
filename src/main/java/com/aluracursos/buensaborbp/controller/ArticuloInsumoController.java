@@ -66,13 +66,17 @@ public class ArticuloInsumoController {
     }
 
     // Recetas y promociones que usan el insumo (para avisar antes de cambiarle la unidad).
+    // El cocinero ("tiene el control de los artículos", enunciado) ve, crea, edita y activa/desactiva
+    // insumos; borrarlos y manejar existencias queda para el admin (anotación de la clase).
     @GetMapping("/{id}/uso")
+    @PreAuthorize("hasAnyRole('ADMIN','COCINERO')")
     public ResponseEntity<UsoInsumoResponse> obtenerUso(@PathVariable Long id) {
         return ResponseEntity.ok(servicio.obtenerUso(id));
     }
 
     //GET - Devuelvr un insumo por ID
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','COCINERO')")
     public ResponseEntity<ArticuloInsumoFullResponse> obtenerPorId(@PathVariable Long id) {
         ArticuloInsumoFullResponse response = servicio.getById(id);
         return ResponseEntity.ok(response);
@@ -80,6 +84,7 @@ public class ArticuloInsumoController {
 
     //POST - Crea un nuevo insumo
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN','COCINERO')")
     public ResponseEntity<ArticuloInsumoFullResponse> crearInsumo(@Valid @RequestBody ArticuloInsumoRequest request) {
         ArticuloInsumoFullResponse creado = servicio.crearArticuloInsumo(request);
         return ResponseEntity.ok(creado);
@@ -87,6 +92,7 @@ public class ArticuloInsumoController {
 
     //PUT - Actualiza un insumo existente
     @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','COCINERO')")
     public ResponseEntity<ArticuloInsumoFullResponse> actualizarInsumo(
             @PathVariable Long id,
             @Valid @RequestBody ArticuloInsumoRequest request) {
@@ -98,12 +104,14 @@ public class ArticuloInsumoController {
     // Baja lógica desde la tabla de Insumos: deja de salir en el menú y en los buscadores de recetas;
     // no si está en un combo activo.
     @org.springframework.web.bind.annotation.PatchMapping("/{id}/desactivar")
+    @PreAuthorize("hasAnyRole('ADMIN','COCINERO')")
     public ResponseEntity<Void> desactivar(@PathVariable Long id) {
         activacionService.cambiarActivo(id, false, com.aluracursos.buensaborbp.entity.ArticuloInsumo.class);
         return ResponseEntity.noContent().build();
     }
 
     @org.springframework.web.bind.annotation.PatchMapping("/{id}/activar")
+    @PreAuthorize("hasAnyRole('ADMIN','COCINERO')")
     public ResponseEntity<Void> activar(@PathVariable Long id) {
         activacionService.cambiarActivo(id, true, com.aluracursos.buensaborbp.entity.ArticuloInsumo.class);
         return ResponseEntity.noContent().build();
@@ -119,6 +127,7 @@ public class ArticuloInsumoController {
     // --- Existencias (compras) de un insumo: historias #27 y #28, figuras 66 y 67. Solo ADMIN. ---
 
     @GetMapping("/{id}/existencias")
+    @PreAuthorize("hasAnyRole('ADMIN','COCINERO')")
     public ResponseEntity<List<ExistenciaInsumoResponse>> listarExistencias(@PathVariable Long id) {
         return ResponseEntity.ok(existenciaService.listar(id));
     }

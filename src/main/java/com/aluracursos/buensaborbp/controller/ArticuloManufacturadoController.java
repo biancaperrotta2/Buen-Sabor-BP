@@ -38,7 +38,7 @@ public class ArticuloManufacturadoController {
     // /articulo-manufacturado de arriba, que sigue alimentando el catálogo público (menú del
     // cliente) sin cambios.
     @GetMapping("/admin")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN','COCINERO')")
     public ResponseEntity<PageResponse<ArticuloManufacturadoBaseResponse>> listarAdmin(
             @RequestParam(required = false, defaultValue = "") String busqueda,
             @PageableDefault(size = 10) Pageable pageable) {
@@ -123,14 +123,14 @@ public class ArticuloManufacturadoController {
 
     // Baja lógica desde la tabla de Productos: deja de salir en el menú; no si está en un combo activo.
     @PatchMapping("/{id}/desactivar")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN','COCINERO')")
     public ResponseEntity<Void> desactivar(@PathVariable Long id) {
         activacionService.cambiarActivo(id, false, com.aluracursos.buensaborbp.entity.ArticuloManufacturado.class);
         return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{id}/activar")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN','COCINERO')")
     public ResponseEntity<Void> activar(@PathVariable Long id) {
         activacionService.cambiarActivo(id, true, com.aluracursos.buensaborbp.entity.ArticuloManufacturado.class);
         return ResponseEntity.noContent().build();

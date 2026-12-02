@@ -24,7 +24,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -212,6 +214,37 @@ class PreAuthorizeIntegrationTest {
             mockMvc.perform(get("/pedidos/" + pedido.getId())
                             .header("Authorization", "Bearer " + tokenDe(repartidor)))
                     .andExpect(status().isOk());
+        }
+    }
+    @Nested
+    @DisplayName("Cocinero en Productos e Insumos (todo menos eliminar y existencias)")
+    class CocineroArticulos {
+        @Test
+        @DisplayName("Puede listar la tabla de Productos")
+        void puedeListarProductos() throws Exception {
+            Empleado cocinero = crearEmpleado("cocinero2", Rol.COCINERO, true);
+            mockMvc.perform(get("/articulo-manufacturado/admin").header("Authorization", "Bearer " + tokenDe(cocinero)))
+                    .andExpect(status().isOk());
+        }
+
+        @Test
+        @DisplayName("Pasa el control de rol al ver y al activar/desactivar un insumo (404 porque no existe)")
+        void puedeVerYDesactivarInsumo() throws Exception {
+            Empleado cocinero = crearEmpleado("cocinero3", Rol.COCINERO, true);
+            mockMvc.perform(get("/insumos/999999").header("Authorization", "Bearer " + tokenDe(cocinero)))
+                    .andExpect(status().isNotFound());
+            mockMvc.perform(patch("/insumos/999999/desactivar").header("Authorization", "Bearer " + tokenDe(cocinero)))
+                    .andExpect(status().isNotFound());
+        }
+
+        @Test
+        @DisplayName("No puede eliminar insumos ni productos ni borrar existencias (403)")
+        void noPuedeEliminarNiTocarExistencias() throws Exception {
+            Empleado cocinero = crearEmpleado("cocinero4", Rol.COCINERO, true);
+            String token = "Bearer " + tokenDe(cocinero);
+            mockMvc.perform(delete("/insumos/999999").header("Authorization", token)).andExpect(status().isForbidden());
+            mockMvc.perform(delete("/articulo-manufacturado/999999").header("Authorization", token)).andExpect(status().isForbidden());
+            mockMvc.perform(delete("/insumos/existencias/999999").header("Authorization", token)).andExpect(status().isForbidden());
         }
     }
 }
