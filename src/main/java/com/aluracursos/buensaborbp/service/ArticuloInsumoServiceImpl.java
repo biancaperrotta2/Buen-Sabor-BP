@@ -67,6 +67,7 @@ public class ArticuloInsumoServiceImpl extends BaseServiceImpl<ArticuloInsumo, L
     @Override
     public List<InsumoMenuResponse> getVendibles() {
         return articuloInsumoRepository.findByActivoTrueAndEsVendibleTrue().stream()
+                .filter(i -> i.getCategoria() == null || i.getCategoria().esVisibleEnCatalogo())
                 .map(articuloInsumoMapper::toMenuResponse)
                 .toList();
     }

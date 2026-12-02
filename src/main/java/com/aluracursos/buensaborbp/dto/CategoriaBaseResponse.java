@@ -6,5 +6,7 @@ public record CategoriaBaseResponse(
         Long id,
         String denominacion,
         CategoriaPadreDto categoriaPadre,
-        TipoCategoria tipo
+        TipoCategoria tipo,
+        Boolean publico,
+        String imagenUrl
 ) {}

@@ -9,5 +9,7 @@ public record CategoriaFullResponse(
     String nombre,
     CategoriaBaseResponse categoriaPadre, // null si es categoria padre
     List<CategoriaBaseResponse> subcategorias,
-    TipoCategoria tipo
+    TipoCategoria tipo,
+    Boolean publico,
+    String imagenUrl
 ) {}

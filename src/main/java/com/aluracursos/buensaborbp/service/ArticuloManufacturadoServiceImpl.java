@@ -206,12 +206,12 @@ public class ArticuloManufacturadoServiceImpl extends BaseServiceImpl<ArticuloMa
     }
 
     // Plato final -> categoría de Productos (se ve en el menú); semielaborado -> categoría de
-    // Insumos (es un ingrediente, no se vende solo).
+    // Semielaborados (es una preparación de la cocina, no se vende sola).
     private void validarTipoDeCategoria(ArticuloManufacturado manufacturado) {
         if (manufacturado.getCategoria() == null) return;
         boolean semielaborado = Boolean.TRUE.equals(manufacturado.getEsSemielaborado());
         manufacturado.getCategoria().exigirTipo(
-                semielaborado ? TipoCategoria.INSUMO : TipoCategoria.PRODUCTO,
+                semielaborado ? TipoCategoria.SEMIELABORADO : TipoCategoria.PRODUCTO,
                 semielaborado ? "un semielaborado" : "un producto");
     }
 
@@ -219,7 +219,9 @@ public class ArticuloManufacturadoServiceImpl extends BaseServiceImpl<ArticuloMa
     public Page<ArticuloManufacturadoBaseResponse> getAll() {
         // Lo consume solo el menú del cliente: antes traía también los productos desactivados y
         // cortaba en los primeros 20.
+        // Sin los de categorías que no son públicas (historia #30).
         return new PageImpl<>(manufacturadoRepository.findByActivoTrueAndEsSemielaboradoFalseOrderByNombreAsc().stream()
+                .filter(p -> p.getCategoria() == null || p.getCategoria().esVisibleEnCatalogo())
                 .map(manufacturadoMapper::toBaseResponse)
                 .toList());
     }

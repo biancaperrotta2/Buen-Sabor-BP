@@ -13,7 +13,8 @@ public interface CategoriaService extends BaseService<Categoria, Long>{
     CategoriaFullResponse actualizarCategoria(Long id, CategoriaRequest request);
     CategoriaBaseResponse buscarCategoriaID(Long id);
     List<CategoriaBaseResponse> mostrarCategorias();
-    PageResponse<CategoriaBaseResponse> mostrarCategoriasAdmin(String busqueda, Pageable pageable);
+    PageResponse<com.aluracursos.buensaborbp.dto.CategoriaAdminResponse> mostrarCategoriasAdmin(
+            String busqueda, com.aluracursos.buensaborbp.entity.Enums.TipoCategoria tipo, Pageable pageable);
     List<CategoriaBaseResponse> listarHijas(Long categoriaPadreId);
     void desactivarCategoria(Long id);
 }

@@ -20,6 +20,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -34,9 +35,11 @@ class CategoriaServiceImplTest {
 
     private CategoriaServiceImpl service;
 
+    @Mock private CloudinaryService cloudinaryService;
+
     @BeforeEach
     void setUp() {
-        service = new CategoriaServiceImpl(categoriaRepository, categoriaMapper, articuloRepository);
+        service = new CategoriaServiceImpl(categoriaRepository, categoriaMapper, articuloRepository, cloudinaryService);
         lenient().when(categoriaRepository.save(any(Categoria.class))).thenAnswer(inv -> inv.getArgument(0));
         lenient().when(categoriaMapper.toEntity(any(CategoriaRequest.class)))
                 .thenAnswer(inv -> Categoria.builder().denominacion(((CategoriaRequest) inv.getArgument(0)).denominacion()).build());
@@ -139,6 +142,74 @@ class CategoriaServiceImplTest {
             service.actualizarCategoria(1L, new CategoriaRequest("Lácteos y quesos", null));
 
             assertThat(lacteos.getTipo()).isEqualTo(TipoCategoria.INSUMO);
+        }
+    }
+    @Nested
+    @DisplayName("Pública, ícono y eliminar (historias #29 y #30)")
+    class PublicaIconoEliminar {
+        @Test
+        @DisplayName("Una categoría nueva es pública salvo que se pida lo contrario, y guarda su ícono")
+        void nueva_publicaPorDefectoYConIcono() {
+            service.crearCategoria(new CategoriaRequest("Postres", null, TipoCategoria.PRODUCTO, null, "https://res.cloudinary.com/x/postres.png"));
+            assertThat(guardada().getPublico()).isTrue();
+            assertThat(guardada().getImagenUrl()).isEqualTo("https://res.cloudinary.com/x/postres.png");
+        }
+
+        @Test
+        @DisplayName("Un ícono que no es https es rechazado")
+        void iconoNoHttps_rechazado() {
+            assertThatThrownBy(() -> service.crearCategoria(new CategoriaRequest("Postres", null, TipoCategoria.PRODUCTO, true, "http://x/p.png")))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        @DisplayName("Al cambiar el ícono se borra el anterior de Cloudinary y se puede hacer privada")
+        void cambiarIcono_borraElAnterior() {
+            Categoria postres = Categoria.builder().id(18L).denominacion("Postres").tipo(TipoCategoria.PRODUCTO)
+                    .imagenUrl("https://res.cloudinary.com/x/viejo.png").build();
+            when(categoriaRepository.findById(18L)).thenReturn(Optional.of(postres));
+
+            service.actualizarCategoria(18L, new CategoriaRequest("Postres", null, TipoCategoria.PRODUCTO, false, "https://res.cloudinary.com/x/nuevo.png"));
+
+            assertThat(postres.getPublico()).isFalse();
+            assertThat(postres.getImagenUrl()).isEqualTo("https://res.cloudinary.com/x/nuevo.png");
+            verify(cloudinaryService).eliminarImagen("https://res.cloudinary.com/x/viejo.png");
+        }
+
+        @Test
+        @DisplayName("No se puede eliminar una categoría con artículos (contando subcategorías)")
+        void eliminarConArticulos_rechazado() {
+            Categoria postres = Categoria.builder().id(18L).denominacion("Postres").subcategorias(new HashSet<>()).build();
+            when(categoriaRepository.findById(18L)).thenReturn(Optional.of(postres));
+            when(articuloRepository.countByCategoria_IdIn(any())).thenReturn(3L);
+
+            assertThatThrownBy(() -> service.desactivarCategoria(18L))
+                    .isInstanceOf(IllegalStateException.class).hasMessageContaining("3 artículos");
+            assertThat(postres.getActivo()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Sin artículos, eliminar la desactiva")
+        void eliminarSinArticulos_desactiva() {
+            Categoria postres = Categoria.builder().id(18L).denominacion("Postres").subcategorias(new HashSet<>()).build();
+            when(categoriaRepository.findById(18L)).thenReturn(Optional.of(postres));
+            when(articuloRepository.countByCategoria_IdIn(any())).thenReturn(0L);
+
+            service.desactivarCategoria(18L);
+            assertThat(postres.getActivo()).isFalse();
+        }
+
+        @Test
+        @DisplayName("Visible en el catálogo solo si ella y las de arriba están activas y son públicas")
+        void visibleEnCatalogo() {
+            Categoria bebidas = Categoria.builder().denominacion("Bebidas").build();
+            Categoria conAlcohol = Categoria.builder().denominacion("Con alcohol").categoriaPadre(bebidas).build();
+            assertThat(conAlcohol.esVisibleEnCatalogo()).isTrue();
+            bebidas.setPublico(false);
+            assertThat(conAlcohol.esVisibleEnCatalogo()).isFalse();
+            bebidas.setPublico(true);
+            conAlcohol.setActivo(false);
+            assertThat(conAlcohol.esVisibleEnCatalogo()).isFalse();
         }
     }
 }

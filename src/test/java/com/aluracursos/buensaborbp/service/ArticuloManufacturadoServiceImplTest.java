@@ -251,9 +251,21 @@ class ArticuloManufacturadoServiceImplTest {
         }
 
         @Test
+        @DisplayName("Un semielaborado en una categoría de Insumos es rechazado (va en Semielaborados)")
+        void semielaboradoEnCategoriaDeInsumos_lanzaExcepcion() {
+            when(categoriaRepository.findById(4L)).thenReturn(Optional.of(
+                    Categoria.builder().denominacion("Panificados").tipo(TipoCategoria.INSUMO).build()));
+
+            IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                    () -> service.crearManufacturado(semielaboradoRequest(5.0, 1.0, 20.0)));
+
+            assertThat(ex.getMessage()).contains("Panificados").contains("Semielaborados");
+        }
+
+        @Test
         @DisplayName("Semielaborado sin stock mínimo/máximo es rechazado")
         void semielaboradoSinStockMinMax_lanzaExcepcion() {
-            when(categoriaRepository.findById(4L)).thenReturn(Optional.of(Categoria.builder().denominacion("Panificados").tipo(TipoCategoria.INSUMO).build()));
+            when(categoriaRepository.findById(4L)).thenReturn(Optional.of(Categoria.builder().denominacion("Masas").tipo(TipoCategoria.SEMIELABORADO).build()));
 
             assertThrows(IllegalArgumentException.class,
                     () -> service.crearManufacturado(semielaboradoRequest(5.0, null, 20.0)));
@@ -262,7 +274,7 @@ class ArticuloManufacturadoServiceImplTest {
         @Test
         @DisplayName("Semielaborado válido: arranca sin stock (sale de los lotes), no es vendible, precio 0, respeta la unidad")
         void semielaboradoValido_seArmaYGuarda() {
-            when(categoriaRepository.findById(4L)).thenReturn(Optional.of(Categoria.builder().denominacion("Panificados").tipo(TipoCategoria.INSUMO).build()));
+            when(categoriaRepository.findById(4L)).thenReturn(Optional.of(Categoria.builder().denominacion("Masas").tipo(TipoCategoria.SEMIELABORADO).build()));
 
             service.crearManufacturado(semielaboradoRequest(5.0, 1.0, 20.0));
 
@@ -281,7 +293,7 @@ class ArticuloManufacturadoServiceImplTest {
         @Test
         @DisplayName("Semielaborado sin stockActual en el request arranca en 0")
         void semielaboradoSinStockActual_arrancaEnCero() {
-            when(categoriaRepository.findById(4L)).thenReturn(Optional.of(Categoria.builder().denominacion("Panificados").tipo(TipoCategoria.INSUMO).build()));
+            when(categoriaRepository.findById(4L)).thenReturn(Optional.of(Categoria.builder().denominacion("Masas").tipo(TipoCategoria.SEMIELABORADO).build()));
 
             service.crearManufacturado(semielaboradoRequest(null, 1.0, 20.0));
 

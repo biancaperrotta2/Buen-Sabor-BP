@@ -49,7 +49,9 @@ public class PromocionServiceImpl extends BaseServiceImpl<Promocion, Long> imple
     @Override
     @Transactional(readOnly = true)
     public List<PromocionBaseResponse> listarParaMenu() {
-        return promocionMapper.toBaseResponseList(promocionRepository.findVigentes());
+        return promocionMapper.toBaseResponseList(promocionRepository.findVigentes().stream()
+                .filter(p -> p.getCategoria() == null || p.getCategoria().esVisibleEnCatalogo())
+                .toList());
     }
 
     @Override

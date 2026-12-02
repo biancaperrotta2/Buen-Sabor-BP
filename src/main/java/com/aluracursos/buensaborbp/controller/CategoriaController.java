@@ -33,10 +33,12 @@ public class CategoriaController {
     // completa sin paginar.
     @GetMapping("/admin")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<PageResponse<CategoriaBaseResponse>> listarAdmin(
+    public ResponseEntity<PageResponse<com.aluracursos.buensaborbp.dto.CategoriaAdminResponse>> listarAdmin(
             @RequestParam(required = false, defaultValue = "") String busqueda,
+            // null = Todas; PRODUCTO = Catálogo; SEMIELABORADO; INSUMO (historia #29).
+            @RequestParam(required = false) com.aluracursos.buensaborbp.entity.Enums.TipoCategoria tipo,
             @PageableDefault(size = 10) Pageable pageable) {
-        return ResponseEntity.ok(categoriaService.mostrarCategoriasAdmin(busqueda, pageable));
+        return ResponseEntity.ok(categoriaService.mostrarCategoriasAdmin(busqueda, tipo, pageable));
     }
 
     @GetMapping("/hijas/{padreId}")

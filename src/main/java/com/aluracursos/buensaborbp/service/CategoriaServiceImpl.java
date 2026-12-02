@@ -5,6 +5,7 @@ import java.util.List;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
+import com.aluracursos.buensaborbp.dto.CategoriaAdminResponse;
 import com.aluracursos.buensaborbp.dto.CategoriaBaseResponse;
 import com.aluracursos.buensaborbp.dto.CategoriaFullResponse;
 import com.aluracursos.buensaborbp.dto.PageResponse;
@@ -23,13 +24,15 @@ public class CategoriaServiceImpl extends BaseServiceImpl<Categoria, Long> imple
     private final CategoriaRepository categoriaRepository;
     private final CategoriaMapper categoriaMapper;
     private final ArticuloRepository articuloRepository;
+    private final CloudinaryService cloudinaryService;
 
     public CategoriaServiceImpl(CategoriaRepository categoriaRepository, CategoriaMapper categoriaMapper,
-                                ArticuloRepository articuloRepository) {
+                                ArticuloRepository articuloRepository, CloudinaryService cloudinaryService) {
         super(categoriaRepository);
         this.categoriaRepository = categoriaRepository;
         this.categoriaMapper = categoriaMapper;
         this.articuloRepository = articuloRepository;
+        this.cloudinaryService = cloudinaryService;
     }
 
     @Override
@@ -41,9 +44,39 @@ public class CategoriaServiceImpl extends BaseServiceImpl<Categoria, Long> imple
 
     @Override
     @Transactional
-    public PageResponse<CategoriaBaseResponse> mostrarCategoriasAdmin(String busqueda, Pageable pageable) {
+    public PageResponse<CategoriaAdminResponse> mostrarCategoriasAdmin(String busqueda, TipoCategoria tipo, Pageable pageable) {
         String filtro = busqueda != null ? busqueda.trim() : "";
-        return PageResponse.de(categoriaRepository.buscarPrincipales(filtro, pageable), categoriaMapper::toBaseResponse);
+        return PageResponse.de(categoriaRepository.buscarPrincipales(filtro, tipo, pageable), this::aAdmin);
+    }
+
+    private CategoriaAdminResponse aAdmin(Categoria categoria) {
+        List<CategoriaAdminResponse.Subcategoria> subcategorias = categoria.getSubcategorias() == null ? List.of()
+                : categoria.getSubcategorias().stream()
+                    .filter(hija -> !Boolean.FALSE.equals(hija.getActivo()))
+                    .sorted(java.util.Comparator.comparing(Categoria::getDenominacion, String.CASE_INSENSITIVE_ORDER))
+                    .map(hija -> new CategoriaAdminResponse.Subcategoria(hija.getId(), hija.getDenominacion(), contarArticulos(hija)))
+                    .toList();
+        return new CategoriaAdminResponse(categoria.getId(), categoria.getDenominacion(), categoria.getTipo(),
+                !Boolean.FALSE.equals(categoria.getPublico()), categoria.getImagenUrl(), contarArticulos(categoria), subcategorias);
+    }
+
+    private long contarArticulos(Categoria categoria) {
+        List<Long> ids = new ArrayList<>();
+        juntarIds(categoria, ids);
+        return articuloRepository.countByCategoria_IdIn(ids);
+    }
+
+    // Solo íconos subidos por la app (https); el anterior se borra de Cloudinary si se cambió.
+    private void aplicarIcono(Categoria categoria, String nuevaUrl) {
+        String url = nuevaUrl != null && !nuevaUrl.isBlank() ? nuevaUrl.trim() : null;
+        if (url != null && !url.startsWith("https://")) {
+            throw new IllegalArgumentException("El ícono tiene que ser una imagen subida (URL https).");
+        }
+        String anterior = categoria.getImagenUrl();
+        categoria.setImagenUrl(url);
+        if (anterior != null && !anterior.equals(url) && anterior.contains("res.cloudinary.com")) {
+            cloudinaryService.eliminarImagen(anterior);
+        }
     }
 
     @Override
@@ -65,6 +98,8 @@ public class CategoriaServiceImpl extends BaseServiceImpl<Categoria, Long> imple
     public CategoriaFullResponse crearCategoria(CategoriaRequest request) {
         Categoria nueva = categoriaMapper.toEntity(request);
         nueva.setTipo(tipoPedido(request));
+        nueva.setPublico(request.publico() == null || request.publico());
+        aplicarIcono(nueva, request.imagenUrl());
 
         if (request.idCategoriaPadre() != null) {
             Categoria padre = categoriaRepository.findById(request.idCategoriaPadre())
@@ -128,6 +163,10 @@ public class CategoriaServiceImpl extends BaseServiceImpl<Categoria, Long> imple
 
         existente.setCategoriaPadre(padre);
         aplicarTipoRecursivo(existente, tipoNuevo);
+        if (request.publico() != null) {
+            existente.setPublico(request.publico());
+        }
+        aplicarIcono(existente, request.imagenUrl());
 
         return categoriaMapper.toFullResponse(categoriaRepository.save(existente));
     }
@@ -137,7 +176,13 @@ public class CategoriaServiceImpl extends BaseServiceImpl<Categoria, Long> imple
     public void desactivarCategoria(Long id) {
         Categoria categoria = categoriaRepository.findById(id)
             .orElseThrow(() -> new EntityNotFoundException("Categoría no encontrada"));
-        
+        // Si tiene artículos (ella o sus subcategorías) quedarían en una categoría borrada.
+        long cantidad = contarArticulos(categoria);
+        if (cantidad > 0) {
+            throw new IllegalStateException("No se puede eliminar \"" + categoria.getDenominacion() + "\": tiene "
+                    + cantidad + (cantidad == 1 ? " artículo cargado" : " artículos cargados")
+                    + " (contando sus subcategorías). Movelos a otra categoría primero.");
+        }
         desactivarRecursivo(categoria);
     }
 
