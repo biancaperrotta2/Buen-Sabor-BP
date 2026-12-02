@@ -36,7 +36,18 @@ public interface FacturaMapper {
     @Mapping(target = "envio", source = "pedido.gastosEnvio")
     @Mapping(target = "descuento", source = "pedido.descuento")
     @Mapping(target = "subtotal", expression = "java(sumarDetalles(factura))")
+    @Mapping(target = "direccionEntrega", expression = "java(direccionEntrega(factura))")
+    @Mapping(target = "direccionLocal", expression = "java(factura.getPedido() == null || factura.getPedido().getSucursal() == null ? null : factura.getPedido().getSucursal().direccionTexto())")
     FacturaFullResponse toFullResponse(Factura factura);
+
+    default String direccionEntrega(Factura factura) {
+        if (factura.getPedido() == null) {
+            return null;
+        }
+        return factura.getPedido().getTipoEnvio() == com.aluracursos.buensaborbp.entity.Enums.TipoEnvio.DELIVERY
+                ? factura.getPedido().getDomicilioSnapshot()
+                : "Retiro en el local";
+    }
 
     default BigDecimal sumarDetalles(Factura factura) {
         if (factura.getDetallesFactura() == null) {

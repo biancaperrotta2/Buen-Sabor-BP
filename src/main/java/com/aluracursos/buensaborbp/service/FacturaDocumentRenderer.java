@@ -13,35 +13,66 @@ import com.lowagie.text.FontFactory;
 import com.lowagie.text.PageSize;
 import com.lowagie.text.Paragraph;
 import com.lowagie.text.Phrase;
+import com.lowagie.text.Rectangle;
 import com.lowagie.text.pdf.PdfPCell;
 import com.lowagie.text.pdf.PdfPTable;
 import com.lowagie.text.pdf.PdfWriter;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.text.NumberFormat;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
 // Arma la misma factura en dos formatos, a partir de los mismos datos (FacturaFullResponse):
-// HTML para la previsualización en pantalla y PDF (con OpenPDF) para descargar/abrir en
-// una pestaña nueva. Ninguno de los dos consulta la base directamente.
+// HTML para la previsualización en pantalla (Diálogo Factura, historia #14, figura 43) y PDF
+// (con OpenPDF) para descargar. Mismo contenido en los dos: fecha, número, datos del cliente,
+// recuadro de la empresa, detalle, montos y "Gracias por tu compra". Ninguno consulta la base.
 @Component
 public class FacturaDocumentRenderer {
 
-    private static final DateTimeFormatter FORMATO_FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    // La factura guarda solo el día (Factura.fechaFacturacion es LocalDate).
+    private static final DateTimeFormatter FORMATO_FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final Locale ES_AR = Locale.forLanguageTag("es-AR");
+    private static final String MENSAJE_FINAL =
+            "Gracias por elegir El Buen Sabor. Ante cualquier consulta sobre esta compra, comunicate con nosotros "
+                    + "indicando el número de factura.";
+
+    // Datos de contacto del local: no están en la base, son configurables (los valores por
+    // defecto son los mismos de ejemplo que muestra la página de inicio).
+    @Value("${empresa.telefono:+54 261 555-0123}")
+    private String telefonoEmpresa = "+54 261 555-0123";
+    @Value("${empresa.email:contacto@elbuensabor.com.ar}")
+    private String emailEmpresa = "contacto@elbuensabor.com.ar";
+    @Value("${empresa.web:www.elbuensabor.com.ar}")
+    private String webEmpresa = "www.elbuensabor.com.ar";
 
     public String renderizarHtml(FacturaFullResponse factura) {
-        ClienteBaseResponse cliente = factura.cliente();
-        EmpresaResponse empresa = factura.empresa();
-
         StringBuilder filas = new StringBuilder();
         for (DetalleFacturaResponse detalle : factura.detallesFactura()) {
             filas.append("<tr>")
                     .append("<td>").append(escapar(detalle.nombreArticulo())).append("</td>")
-                    .append("<td style=\"text-align:right\">").append(detalle.cantidad()).append("</td>")
-                    .append("<td style=\"text-align:right\">").append(formatoMoneda(detalle.precioUnitario())).append("</td>")
-                    .append("<td style=\"text-align:right\">").append(formatoMoneda(detalle.subtotal())).append("</td>")
+                    .append("<td class=\"num\">").append(formatoMoneda(detalle.precioUnitario())).append("</td>")
+                    .append("<td class=\"num\">").append(detalle.cantidad()).append("</td>")
+                    .append("<td class=\"num\">").append(formatoMoneda(detalle.subtotal())).append("</td>")
                     .append("</tr>");
+        }
+
+        StringBuilder datosCliente = new StringBuilder();
+        for (String linea : lineasCliente(factura)) {
+            datosCliente.append(escapar(linea)).append("<br>");
+        }
+        StringBuilder datosEmpresa = new StringBuilder();
+        List<String> empresa = lineasEmpresa(factura);
+        datosEmpresa.append("<strong>").append(escapar(empresa.get(0))).append("</strong><br>");
+        for (String linea : empresa.subList(1, empresa.size())) {
+            datosEmpresa.append(escapar(linea)).append("<br>");
         }
 
         return """
@@ -49,110 +80,173 @@ public class FacturaDocumentRenderer {
             <head>
               <meta charset="UTF-8">
               <style>
-                body { font-family: Arial, sans-serif; color: #222; }
-                table { width: 100%%; border-collapse: collapse; margin-top: 12px; }
-                th, td { border-bottom: 1px solid #ddd; padding: 6px 8px; }
-                th { text-align: left; background: #f5f5f5; }
-                .totales td { border: none; padding: 2px 8px; }
-                .totales .label { text-align: right; }
-                .totales .valor { text-align: right; width: 120px; }
-                h1 { font-size: 18px; margin-bottom: 0; }
+                body { font-family: Arial, sans-serif; color: #333; font-size: 13px; margin: 16px; }
+                .fecha { color: #777; margin-bottom: 12px; }
+                .encabezado { width: 100%%; border-collapse: collapse; }
+                .encabezado td { vertical-align: top; padding: 0; }
+                .titulo { font-size: 15px; margin-bottom: 4px; }
+                .empresa { background: #e5e5e5; padding: 10px 12px; width: 300px; }
+                .empresa table { border-collapse: collapse; }
+                .empresa td { vertical-align: middle; font-size: 11px; line-height: 1.4; }
+                .logo { width: 52px; height: 52px; border-radius: 50%%; background: #9a9a9a; color: #fff; font-weight: bold;
+                        font-size: 14px; text-align: center; line-height: 52px; margin-right: 10px; }
+                .detalle { width: 100%%; border-collapse: collapse; margin-top: 22px; }
+                .detalle th { text-align: left; color: #777; font-weight: normal; font-size: 11px; text-transform: uppercase;
+                              border-bottom: 1px solid #ddd; padding: 8px; }
+                .detalle td { border-bottom: 1px solid #eee; padding: 8px; }
+                .num { text-align: right; }
+                .detalle th.num { text-align: right; }
+                .montos { width: 100%%; border-collapse: collapse; margin-top: 10px; }
+                .montos td { padding: 2px 8px; color: #555; }
+                .montos .etiqueta { text-transform: uppercase; font-size: 11px; }
+                .montos .total td { font-size: 15px; color: #222; border-top: 1px solid #ddd; padding-top: 8px; }
+                .pago { margin-top: 10px; color: #555; }
+                .gracias { margin-top: 22px; color: #555; }
+                .gracias p { font-size: 11px; color: #777; margin: 4px 0 0; }
               </style>
             </head>
             <body>
-              <h1>%s</h1>
-              <p>%s</p>
-              <p><strong>Factura N°:</strong> %s<br>
-                 <strong>Fecha:</strong> %s</p>
-              <p><strong>Cliente:</strong> %s<br>
-                 <strong>Email:</strong> %s</p>
-              <table>
+              <div class="fecha">%s</div>
+              <table class="encabezado"><tr>
+                <td>
+                  <div class="titulo"><strong>FACTURA %s</strong></div>
+                  %s
+                </td>
+                <td style="text-align:right">
+                  <div class="empresa" style="display:inline-block; text-align:left">
+                    <table><tr>
+                      <td><div class="logo">EBS</div></td>
+                      <td>%s</td>
+                    </tr></table>
+                  </div>
+                </td>
+              </tr></table>
+              <table class="detalle">
                 <thead>
-                  <tr><th>Producto</th><th>Cantidad</th><th>Precio unitario</th><th>Subtotal</th></tr>
+                  <tr><th>Producto</th><th class="num">Precio</th><th class="num">Cantidad</th><th class="num">Total</th></tr>
                 </thead>
                 <tbody>
                   %s
                 </tbody>
               </table>
-              <table class="totales">
-                <tr><td class="label">Subtotal:</td><td class="valor">%s</td></tr>
-                %s
-                %s
-                <tr><td class="label"><strong>Total:</strong></td><td class="valor"><strong>%s</strong></td></tr>
+              <table class="montos">
+                <tr><td class="etiqueta">Subtotal</td><td class="num">%s</td></tr>
+                <tr><td class="etiqueta">Envío</td><td class="num">%s</td></tr>
+                <tr><td class="etiqueta">Descuento</td><td class="num">%s</td></tr>
+                <tr class="total"><td>TOTAL</td><td class="num"><strong>%s</strong></td></tr>
               </table>
-              <p><strong>Forma de pago:</strong> %s</p>
+              <div class="pago">Forma de pago: %s</div>
+              <div class="gracias">
+                <strong>Gracias por tu compra</strong>
+                <p>%s</p>
+              </div>
             </body>
             </html>
             """.formatted(
-                empresa != null ? escapar(empresa.nombre()) : "El Buen Sabor",
-                empresa != null ? "CUIT: " + empresa.cuit() : "",
-                factura.numeroFactura(),
                 factura.fecha() != null ? factura.fecha().format(FORMATO_FECHA) : "",
-                cliente != null ? escapar(cliente.nombre() + " " + cliente.apellido()) : "",
-                cliente != null ? escapar(cliente.email()) : "",
+                escapar(factura.numeroFactura()),
+                datosCliente,
+                datosEmpresa,
                 filas,
                 formatoMoneda(factura.subtotal()),
-                filaOpcional("Envío:", factura.envio()),
-                filaOpcional("Descuento:", restaSiCorresponde(factura.descuento())),
+                formatoMoneda(cero(factura.envio())),
+                descuentoTexto(factura.descuento()),
                 formatoMoneda(factura.total()),
-                escapar(factura.metodoPago())
+                escapar(nombreFormaPago(factura.metodoPago())),
+                escapar(MENSAJE_FINAL)
             );
     }
 
     public byte[] renderizarPdf(FacturaFullResponse factura) {
-        Document document = new Document(PageSize.A4, 40, 40, 50, 40);
+        Document document = new Document(PageSize.A4, 40, 40, 40, 40);
         ByteArrayOutputStream salida = new ByteArrayOutputStream();
 
-        Font fuenteTitulo = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16);
-        Font fuenteNormal = FontFactory.getFont(FontFactory.HELVETICA, 10);
-        Font fuenteNegrita = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10);
+        Font gris = FontFactory.getFont(FontFactory.HELVETICA, 9, new Color(120, 120, 120));
+        Font normal = FontFactory.getFont(FontFactory.HELVETICA, 10);
+        Font chica = FontFactory.getFont(FontFactory.HELVETICA, 8);
+        Font chicaNegrita = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8);
+        Font negrita = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10);
+        Font titulo = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12);
+        Font logo = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11, Color.WHITE);
+        Font total = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12);
 
         try {
             PdfWriter.getInstance(document, salida);
             document.open();
 
-            EmpresaResponse empresa = factura.empresa();
-            document.add(new Paragraph(empresa != null ? empresa.nombre() : "El Buen Sabor", fuenteTitulo));
-            if (empresa != null) {
-                document.add(new Paragraph("CUIT: " + empresa.cuit(), fuenteNormal));
-            }
-            document.add(new Paragraph("Factura N°: " + factura.numeroFactura(), fuenteNormal));
-            document.add(new Paragraph("Fecha: " + (factura.fecha() != null ? factura.fecha().format(FORMATO_FECHA) : ""), fuenteNormal));
+            document.add(new Paragraph(factura.fecha() != null ? factura.fecha().format(FORMATO_FECHA) : "", gris));
             document.add(Chunk.NEWLINE);
 
-            ClienteBaseResponse cliente = factura.cliente();
-            if (cliente != null) {
-                document.add(new Paragraph("Cliente: " + cliente.nombre() + " " + cliente.apellido(), fuenteNormal));
-                document.add(new Paragraph("Email: " + cliente.email(), fuenteNormal));
+            // Encabezado: datos del cliente a la izquierda, recuadro de la empresa a la derecha.
+            PdfPTable encabezado = new PdfPTable(2);
+            encabezado.setWidthPercentage(100);
+            encabezado.setWidths(new float[]{1.1f, 1f});
+
+            PdfPCell cliente = sinBorde(new PdfPCell());
+            cliente.addElement(new Paragraph("FACTURA " + factura.numeroFactura(), titulo));
+            for (String linea : lineasCliente(factura)) {
+                cliente.addElement(new Paragraph(linea, normal));
             }
+            encabezado.addCell(cliente);
+
+            PdfPTable recuadro = new PdfPTable(2);
+            recuadro.setWidths(new float[]{0.6f, 2f});
+            PdfPCell celdaLogo = sinBorde(new PdfPCell(new Phrase("EBS", logo)));
+            celdaLogo.setBackgroundColor(new Color(154, 154, 154));
+            celdaLogo.setHorizontalAlignment(Element.ALIGN_CENTER);
+            celdaLogo.setVerticalAlignment(Element.ALIGN_MIDDLE);
+            celdaLogo.setFixedHeight(40);
+            recuadro.addCell(celdaLogo);
+            PdfPCell datos = sinBorde(new PdfPCell());
+            datos.setPaddingLeft(8);
+            List<String> empresa = lineasEmpresa(factura);
+            datos.addElement(new Paragraph(empresa.get(0), chicaNegrita));
+            for (String linea : empresa.subList(1, empresa.size())) {
+                datos.addElement(new Paragraph(linea, chica));
+            }
+            recuadro.addCell(datos);
+            PdfPCell celdaRecuadro = sinBorde(new PdfPCell(recuadro));
+            celdaRecuadro.setBackgroundColor(new Color(229, 229, 229));
+            celdaRecuadro.setPadding(8);
+            encabezado.addCell(celdaRecuadro);
+            document.add(encabezado);
             document.add(Chunk.NEWLINE);
 
             PdfPTable tabla = new PdfPTable(4);
             tabla.setWidthPercentage(100);
-            tabla.setWidths(new float[]{4, 1, 2, 2});
-            agregarEncabezado(tabla, "Producto", fuenteNegrita);
-            agregarEncabezado(tabla, "Cantidad", fuenteNegrita);
-            agregarEncabezado(tabla, "Precio unitario", fuenteNegrita);
-            agregarEncabezado(tabla, "Subtotal", fuenteNegrita);
-
+            tabla.setWidths(new float[]{4, 2, 1.3f, 2});
+            agregarEncabezado(tabla, "PRODUCTO", gris, Element.ALIGN_LEFT);
+            agregarEncabezado(tabla, "PRECIO", gris, Element.ALIGN_RIGHT);
+            agregarEncabezado(tabla, "CANTIDAD", gris, Element.ALIGN_RIGHT);
+            agregarEncabezado(tabla, "TOTAL", gris, Element.ALIGN_RIGHT);
             for (DetalleFacturaResponse detalle : factura.detallesFactura()) {
-                tabla.addCell(new Phrase(detalle.nombreArticulo(), fuenteNormal));
-                tabla.addCell(celdaDerecha(String.valueOf(detalle.cantidad()), fuenteNormal));
-                tabla.addCell(celdaDerecha(formatoMoneda(detalle.precioUnitario()), fuenteNormal));
-                tabla.addCell(celdaDerecha(formatoMoneda(detalle.subtotal()), fuenteNormal));
+                tabla.addCell(celda(detalle.nombreArticulo(), normal, Element.ALIGN_LEFT));
+                tabla.addCell(celda(formatoMoneda(detalle.precioUnitario()), normal, Element.ALIGN_RIGHT));
+                tabla.addCell(celda(String.valueOf(detalle.cantidad()), normal, Element.ALIGN_RIGHT));
+                tabla.addCell(celda(formatoMoneda(detalle.subtotal()), normal, Element.ALIGN_RIGHT));
             }
             document.add(tabla);
-            document.add(Chunk.NEWLINE);
 
-            document.add(new Paragraph("Subtotal: " + formatoMoneda(factura.subtotal()), fuenteNormal));
-            if (esPositivo(factura.envio())) {
-                document.add(new Paragraph("Envío: " + formatoMoneda(factura.envio()), fuenteNormal));
-            }
-            if (esPositivo(factura.descuento())) {
-                document.add(new Paragraph("Descuento: -" + formatoMoneda(factura.descuento()), fuenteNormal));
-            }
-            document.add(new Paragraph("Total: " + formatoMoneda(factura.total()), fuenteNegrita));
-            document.add(new Paragraph("Forma de pago: " + factura.metodoPago(), fuenteNormal));
+            PdfPTable montos = new PdfPTable(2);
+            montos.setWidthPercentage(100);
+            montos.setWidths(new float[]{4, 2});
+            agregarMonto(montos, "SUBTOTAL", formatoMoneda(factura.subtotal()), gris, normal);
+            agregarMonto(montos, "ENVÍO", formatoMoneda(cero(factura.envio())), gris, normal);
+            agregarMonto(montos, "DESCUENTO", descuentoTexto(factura.descuento()), gris, normal);
+            PdfPCell etiquetaTotal = celda("TOTAL", total, Element.ALIGN_LEFT);
+            PdfPCell valorTotal = celda(formatoMoneda(factura.total()), total, Element.ALIGN_RIGHT);
+            etiquetaTotal.setBorder(Rectangle.TOP);
+            valorTotal.setBorder(Rectangle.TOP);
+            etiquetaTotal.setBorderColor(new Color(221, 221, 221));
+            valorTotal.setBorderColor(new Color(221, 221, 221));
+            montos.addCell(etiquetaTotal);
+            montos.addCell(valorTotal);
+            document.add(montos);
+
+            document.add(new Paragraph("Forma de pago: " + nombreFormaPago(factura.metodoPago()), normal));
+            document.add(Chunk.NEWLINE);
+            document.add(new Paragraph("Gracias por tu compra", negrita));
+            document.add(new Paragraph(MENSAJE_FINAL, gris));
 
             document.close();
         } catch (DocumentException e) {
@@ -162,38 +256,102 @@ public class FacturaDocumentRenderer {
         return salida.toByteArray();
     }
 
-    private void agregarEncabezado(PdfPTable tabla, String texto, Font fuente) {
-        PdfPCell celda = new PdfPCell(new Phrase(texto, fuente));
-        celda.setBackgroundColor(new java.awt.Color(245, 245, 245));
-        tabla.addCell(celda);
+    // Nombre, dirección de entrega, teléfono y email del cliente (los que existan).
+    private List<String> lineasCliente(FacturaFullResponse factura) {
+        List<String> lineas = new ArrayList<>();
+        ClienteBaseResponse cliente = factura.cliente();
+        if (cliente != null) {
+            lineas.add((cliente.nombre() + " " + (cliente.apellido() == null ? "" : cliente.apellido())).trim());
+        }
+        if (tieneTexto(factura.direccionEntrega())) {
+            lineas.add(factura.direccionEntrega());
+        }
+        if (cliente != null && tieneTexto(cliente.telefono()) && !"Sin especificar".equals(cliente.telefono())) {
+            lineas.add(cliente.telefono());
+        }
+        if (cliente != null && tieneTexto(cliente.email())) {
+            lineas.add(cliente.email());
+        }
+        return lineas;
     }
 
-    private PdfPCell celdaDerecha(String texto, Font fuente) {
-        PdfPCell celda = new PdfPCell(new Phrase(texto, fuente));
-        celda.setHorizontalAlignment(Element.ALIGN_RIGHT);
+    // Nombre (primera línea), CUIT, dirección del local y contacto.
+    private List<String> lineasEmpresa(FacturaFullResponse factura) {
+        EmpresaResponse empresa = factura.empresa();
+        List<String> lineas = new ArrayList<>();
+        lineas.add(empresa != null && tieneTexto(empresa.nombre()) ? empresa.nombre().toUpperCase(ES_AR) : "EL BUEN SABOR");
+        if (empresa != null && empresa.cuit() != null) {
+            lineas.add("CUIT " + empresa.cuit());
+        }
+        if (tieneTexto(factura.direccionLocal())) {
+            lineas.add(factura.direccionLocal() + ", Mendoza");
+        }
+        lineas.add(telefonoEmpresa);
+        lineas.add(emailEmpresa);
+        lineas.add(webEmpresa);
+        return lineas;
+    }
+
+    private String nombreFormaPago(String formaPago) {
+        if (formaPago == null) {
+            return "";
+        }
+        return switch (formaPago) {
+            case "EFECTIVO" -> "Efectivo";
+            case "MERCADO_PAGO" -> "Mercado Pago";
+            case "CRIPTO" -> "Criptomonedas";
+            default -> formaPago;
+        };
+    }
+
+    private PdfPCell sinBorde(PdfPCell celda) {
+        celda.setBorder(Rectangle.NO_BORDER);
         return celda;
     }
 
-    private boolean esPositivo(BigDecimal valor) {
-        return valor != null && valor.compareTo(BigDecimal.ZERO) > 0;
+    private PdfPCell celda(String texto, Font fuente, int alineacion) {
+        PdfPCell celda = new PdfPCell(new Phrase(texto == null ? "" : texto, fuente));
+        celda.setBorder(Rectangle.BOTTOM);
+        celda.setBorderColor(new Color(235, 235, 235));
+        celda.setHorizontalAlignment(alineacion);
+        celda.setPadding(6);
+        return celda;
     }
 
-    private BigDecimal restaSiCorresponde(BigDecimal descuento) {
-        return esPositivo(descuento) ? descuento : null;
+    private void agregarEncabezado(PdfPTable tabla, String texto, Font fuente, int alineacion) {
+        PdfPCell celda = celda(texto, fuente, alineacion);
+        celda.setBorderColor(new Color(221, 221, 221));
+        tabla.addCell(celda);
     }
 
-    private String filaOpcional(String etiqueta, BigDecimal valor) {
-        if (!esPositivo(valor)) {
-            return "";
-        }
-        return "<tr><td class=\"label\">%s</td><td class=\"valor\">%s</td></tr>".formatted(etiqueta, formatoMoneda(valor));
+    private void agregarMonto(PdfPTable tabla, String etiqueta, String valor, Font fuenteEtiqueta, Font fuenteValor) {
+        tabla.addCell(sinBorde(new PdfPCell(new Phrase(etiqueta, fuenteEtiqueta))));
+        PdfPCell celdaValor = sinBorde(new PdfPCell(new Phrase(valor, fuenteValor)));
+        celdaValor.setHorizontalAlignment(Element.ALIGN_RIGHT);
+        tabla.addCell(celdaValor);
     }
 
-    private String formatoMoneda(BigDecimal valor) {
-        return valor == null ? "$ 0,00" : "$ " + valor.setScale(2, java.math.RoundingMode.HALF_UP);
+    private boolean tieneTexto(String texto) {
+        return texto != null && !texto.isBlank();
+    }
+
+    private BigDecimal cero(BigDecimal valor) {
+        return valor == null ? BigDecimal.ZERO : valor;
+    }
+
+    private String descuentoTexto(BigDecimal descuento) {
+        return descuento != null && descuento.compareTo(BigDecimal.ZERO) > 0 ? "-" + formatoMoneda(descuento) : formatoMoneda(BigDecimal.ZERO);
+    }
+
+    // Formato argentino: $ 15.000,00
+    String formatoMoneda(BigDecimal valor) {
+        NumberFormat formato = NumberFormat.getNumberInstance(ES_AR);
+        formato.setMinimumFractionDigits(2);
+        formato.setMaximumFractionDigits(2);
+        return "$ " + formato.format(cero(valor).setScale(2, RoundingMode.HALF_UP));
     }
 
     private String escapar(String texto) {
-        return texto == null ? "" : texto.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        return texto == null ? "" : texto.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
     }
 }

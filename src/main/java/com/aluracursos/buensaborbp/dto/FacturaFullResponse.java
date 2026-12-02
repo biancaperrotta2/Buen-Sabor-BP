@@ -15,6 +15,9 @@ public record FacturaFullResponse(
     BigDecimal envio,
     BigDecimal descuento,
     BigDecimal total,
-    String metodoPago
+    String metodoPago,
+    // Dirección de entrega del pedido (o "Retiro en el local") y dirección del local que factura.
+    String direccionEntrega,
+    String direccionLocal
 ) { }
 
