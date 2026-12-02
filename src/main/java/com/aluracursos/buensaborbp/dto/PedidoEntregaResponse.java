@@ -6,9 +6,10 @@ import com.aluracursos.buensaborbp.entity.Enums.FormaPago;
 
 import java.math.BigDecimal;
 import java.time.LocalTime;
+import java.util.List;
 
-// Vista para el repartidor: lo que necesita para hacer la entrega (a dónde ir, cuánto
-// cobrar si es en efectivo), sin el detalle de artículos que ya usa la pantalla de cocina.
+// Vista para el repartidor (página Entregas, historia #2): a dónde ir, a quién llamar, cuánto
+// cobrar si es en efectivo y qué lleva (diálogo "Ver detalle").
 public record PedidoEntregaResponse(
     Long id,
     Estado estadoPedido,
@@ -17,5 +18,11 @@ public record PedidoEntregaResponse(
     BigDecimal total,
     FormaPago formaPago,
     EstadoPago estadoPago,
-    LocalTime horaEstimadaFinalizacion
+    LocalTime horaEstimadaFinalizacion,
+    String nombreCliente,
+    String telefonoCliente,
+    // Punto de entrega marcado en el mapa (null en pedidos anteriores a las coordenadas).
+    Double latitud,
+    Double longitud,
+    List<ItemCocinaResponse> items
 ) {}

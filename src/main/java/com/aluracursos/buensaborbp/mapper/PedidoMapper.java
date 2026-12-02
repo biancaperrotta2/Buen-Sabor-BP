@@ -75,6 +75,11 @@ public interface PedidoMapper {
 
     // Para el Repartidor (pool disponible / mis entregas)
     @Mapping(target = "estadoPedido", source = "estado")
+    @Mapping(target = "nombreCliente", expression = "java(pedido.getCliente() == null ? null : (pedido.getCliente().getNombre() + \" \" + pedido.getCliente().getApellido()).trim())")
+    @Mapping(target = "telefonoCliente", source = "cliente.telefono")
+    @Mapping(target = "latitud", source = "latitudEntrega")
+    @Mapping(target = "longitud", source = "longitudEntrega")
+    @Mapping(target = "items", source = "detallePedidos")
     PedidoEntregaResponse toEntregaResponse(Pedido pedido);
 
     List<PedidoEntregaResponse> toEntregaResponseList(List<Pedido> pedidos);
