@@ -26,5 +26,6 @@ public record PedidoBaseResponse(
     Long idFactura,
     String motivoCancelacion,
     Boolean reintegroPendiente,
+    Boolean avisoCancelacionPendiente,
     List<DetallePedidoFullResponse> detalles
 ) {}

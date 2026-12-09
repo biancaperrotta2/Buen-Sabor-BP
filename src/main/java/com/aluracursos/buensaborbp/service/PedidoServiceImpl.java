@@ -682,6 +682,7 @@ public class PedidoServiceImpl extends BaseServiceImpl<Pedido, Long> implements 
 
         if (nuevoEstado == Estado.CANCELADO && estadoAnterior != Estado.CANCELADO) {
             pedido.liberarStock();
+            pedido.setAvisoCancelacionPendiente(true);
         }
 
         if (nuevoEstado == Estado.DEMORADO) {
@@ -819,6 +820,14 @@ public class PedidoServiceImpl extends BaseServiceImpl<Pedido, Long> implements 
     public List<PedidoBaseResponse> historialCliente(Long clienteId) {
         List<Pedido> pedidos = pedidoRepository.findByClienteIdOrderByFechaPedidoDesc(clienteId);
         return pedidoMapper.toBaseResponseList(pedidos);
+    }
+
+    @Override
+    @Transactional
+    public void marcarAvisoCancelacionVisto(Long pedidoId) {
+        Pedido pedido = pedidoRepository.findById(pedidoId)
+                .orElseThrow(() -> new EntityNotFoundException("Pedido no encontrado"));
+        pedido.setAvisoCancelacionPendiente(false);
     }
 
     @Override

@@ -39,8 +39,18 @@ public class Sucursal {
     @JoinColumn(name = "domicilio_id", referencedColumnName = "id")
     private Domicilio domicilio;
 
+    // Interruptor del administrador ("Local abierto fuera de horario"): deja tomar pedidos aunque
+    // no sea horario de atención, por ejemplo para una demostración. Queda así hasta que se apague.
+    @Builder.Default
+    @Column(nullable = false)
+    @org.hibernate.annotations.ColumnDefault("false")
+    private Boolean abiertoManual = false;
+
     // Contempla el caso de un horario que cruza la medianoche (ej. 18:00 a 00:00).
     public boolean estaAbierta(LocalTime ahora) {
+        if (Boolean.TRUE.equals(abiertoManual)) {
+            return true;
+        }
         if (horarioApertura.equals(horarioCierre)) {
             return true; // abierto las 24 horas
         }

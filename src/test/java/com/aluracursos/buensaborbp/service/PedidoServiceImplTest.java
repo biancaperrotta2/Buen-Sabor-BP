@@ -458,6 +458,20 @@ class PedidoServiceImplTest {
         }
 
         @Test
+        @DisplayName("Al rechazarlo deja pendiente el aviso para el cliente, y se puede marcar como visto")
+        void rechazo_dejaAvisoParaElCliente() {
+            Pedido p = pedido(1L, Estado.PENDIENTE, EstadoPago.PENDIENTE, FormaPago.EFECTIVO, TipoEnvio.TAKE_AWAY);
+            when(pedidoRepository.findById(1L)).thenReturn(Optional.of(p));
+            assertThat(p.getAvisoCancelacionPendiente()).isFalse();
+
+            service.rechazar(1L, "Sin stock de pan", false);
+            assertThat(p.getAvisoCancelacionPendiente()).isTrue();
+
+            service.marcarAvisoCancelacionVisto(1L);
+            assertThat(p.getAvisoCancelacionPendiente()).isFalse();
+        }
+
+        @Test
         @DisplayName("Si ya estaba pagado con Mercado Pago, reintegra el pago")
         void pagadoConMercadoPago_reintegra() {
             Pedido p = pagadoConMercadoPago();

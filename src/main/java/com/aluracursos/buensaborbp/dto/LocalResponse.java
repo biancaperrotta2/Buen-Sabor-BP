@@ -8,5 +8,7 @@ public record LocalResponse(
     String direccion,
     LocalTime horarioApertura,
     LocalTime horarioCierre,
-    boolean abiertoAhora
+    boolean abiertoAhora,
+    // El administrador lo abrió a mano fuera de horario.
+    boolean abiertoManual
 ) {}

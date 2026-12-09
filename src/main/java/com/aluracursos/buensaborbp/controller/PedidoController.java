@@ -133,6 +133,14 @@ public class PedidoController {
         return ResponseEntity.ok(pedidoService.rechazar(id, request.motivo(), request.reintegroManual()));
     }
 
+    // El cliente cerró el aviso de pedido cancelado (se muestra una sola vez).
+    @PatchMapping("/{id}/aviso-cancelacion/visto")
+    @PreAuthorize("@pedidoSecurity.esDelCliente(authentication, #id)")
+    public ResponseEntity<Void> marcarAvisoCancelacionVisto(@PathVariable Long id) {
+        pedidoService.marcarAvisoCancelacionVisto(id);
+        return ResponseEntity.noContent().build();
+    }
+
     // Inicia el checkout: crea la preferencia en Mercado Pago y devuelve la URL a la que
     // hay que redirigir al cliente. Solo el dueño del pedido (o un admin) puede iniciarlo.
     @PostMapping("/{id}/pago/preferencia")

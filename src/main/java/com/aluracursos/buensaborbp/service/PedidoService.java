@@ -18,6 +18,9 @@ public interface PedidoService extends BaseService<Pedido, Long> {
 
     PedidoFullResponse rechazar(Long id, String motivo, boolean reintegroManual);
 
+    // El cliente cerró el aviso de "tu pedido fue cancelado".
+    void marcarAvisoCancelacionVisto(Long pedidoId);
+
     // Tabla de Órdenes (cajero/admin) y de Cocina, con búsqueda + paginado + orden.
     com.aluracursos.buensaborbp.dto.PageResponse<com.aluracursos.buensaborbp.dto.PedidoTablaResponse> listarOrdenes(
             Estado estado, String busqueda, org.springframework.data.domain.Pageable pageable);

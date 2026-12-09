@@ -99,6 +99,13 @@ public class Pedido {
     @Builder.Default
     private Boolean reintegroPendiente = false;
 
+    // El pedido se canceló y el cliente todavía no vio el aviso en la app (enunciado: "el sistema
+    // envía un mensaje al cliente indicando que su orden ha sido cancelada").
+    @Builder.Default
+    @Column(nullable = false)
+    @org.hibernate.annotations.ColumnDefault("false")
+    private Boolean avisoCancelacionPendiente = false;
+
     @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<DetallePedido> detallePedidos = new ArrayList<>();
 
