@@ -1,5 +1,6 @@
 package com.aluracursos.buensaborbp.infra.security;
 
+import com.aluracursos.buensaborbp.configuracion.FirebaseConfig;
 import com.aluracursos.buensaborbp.entity.Usuario;
 import com.aluracursos.buensaborbp.repository.UsuarioRepository;
 import com.google.firebase.auth.FirebaseAuth;
@@ -35,6 +36,9 @@ public class FirebaseLoginService {
     }
 
     private FirebaseToken verificar(String idTokenString) {
+        if (!FirebaseConfig.disponible()) {
+            throw new BadCredentialsException("El ingreso con Firebase no está configurado en este servidor");
+        }
         try {
             return FirebaseAuth.getInstance().verifyIdToken(idTokenString);
         } catch (FirebaseAuthException e) {

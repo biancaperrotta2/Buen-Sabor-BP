@@ -28,9 +28,9 @@ API REST del sistema **El Buen Sabor**, un local de comidas de Godoy Cruz (Mendo
 Los datos sensibles no están en el repositorio. Antes de arrancar:
 
 1. Copiar [`src/main/resources/application-local.properties.example`](src/main/resources/application-local.properties.example) como `application-local.properties` (misma carpeta) y completar: usuario y contraseña de MySQL, credenciales de Cloudinary, el secreto del JWT, las credenciales **de prueba** de Mercado Pago, el Client ID de Google.
-2. Colocar la clave de la cuenta de servicio de Firebase en `src/main/resources/firebase-service-account.json`. **Sin ese archivo la aplicación no arranca** (el registro de clientes crea la cuenta espejo en Firebase).
+2. *(Opcional)* Colocar la clave de la cuenta de servicio de Firebase en `src/main/resources/firebase-service-account.json`. Sin ese archivo la aplicación arranca igual y todo funciona salvo "¿Olvidaste tu contraseña?" (queda avisado en el log).
 
-Ambos archivos están en `.gitignore`.
+Ambos archivos están en `.gitignore`. Lo mínimo para arrancar es el usuario y la contraseña de MySQL y `api.security.secret`; sin las credenciales de Mercado Pago o Cloudinary el sistema funciona, pero no se puede pagar online ni subir fotos.
 
 ### Arrancar
 
@@ -43,6 +43,19 @@ Ambos archivos están en `.gitignore`.
 ```
 
 La API queda en **http://localhost:8080**. Por ejemplo, `GET http://localhost:8080/local` (público) devuelve los datos y el horario del local.
+
+### Datos iniciales
+La primera vez que arranca con la base **vacía**, el backend carga solo [`datos-iniciales.sql`](src/main/resources/datos-iniciales.sql) ([`DatosIniciales`](src/main/java/com/aluracursos/buensaborbp/configuracion/DatosIniciales.java)): el catálogo completo (60 insumos con stock, 30 productos con receta y foto, 5 combos, 12 bebidas, categorías), las ciudades con su costo de envío, la sucursal y estas cuentas de prueba:
+
+| Rol | Email | Contraseña |
+|---|---|---|
+| Administrador | admin@elbuensabor.com | BuenSabor2024 |
+| Cajero | cajero.prueba@example.com | Pruebab6c2a9 |
+| Cocinero | cocinero.prueba@example.com | Coci9e465b13 |
+| Repartidor | repartidor.prueba@example.com | Pruebac6705b |
+| Cliente | cliente.prueba@example.com | ClienteDemo2026 |
+
+Si la base ya tiene usuarios no hace nada. Para volver a empezar de cero: borrar la base, crearla vacía y arrancar de nuevo. El local atiende de 18:00 a 00:00; fuera de ese horario el administrador puede tocar **"Abrir el local ahora"** en el panel de Administración.
 
 > Si `JAVA_HOME` apunta a otro JDK, Maven falla con *"release version 21 not supported"*. Se arregla apuntándolo al JDK 21, por ejemplo en PowerShell: `$env:JAVA_HOME="C:\Program Files\Java\jdk-21..."`.
 

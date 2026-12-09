@@ -1,5 +1,6 @@
 package com.aluracursos.buensaborbp.infra.security;
 
+import com.aluracursos.buensaborbp.configuracion.FirebaseConfig;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseAuthException;
 import com.google.firebase.auth.UserRecord;
@@ -19,6 +20,10 @@ public class FirebaseUserMirrorService {
     // Si falla (ej. el email ya existe en Firebase por otra causa), no debe romper el
     // registro local: la cuenta espejo se puede reintentar/crear después si hace falta.
     public String crearEspejo(String email, String password, String nombreCompleto) {
+        if (!FirebaseConfig.disponible()) {
+            log.info("Firebase desactivado: {} se registra sin cuenta espejo", email);
+            return null;
+        }
         try {
             UserRecord.CreateRequest request = new UserRecord.CreateRequest()
                     .setEmail(email)
@@ -37,6 +42,10 @@ public class FirebaseUserMirrorService {
     // Cambio de email desde "Mi perfil": si Firebase no lo acepta, el cambio NO se hace (si no,
     // "¿Olvidaste tu contraseña?" mandaría el mail a la dirección vieja).
     public void actualizarEmail(String uid, String nuevoEmail) {
+        if (!FirebaseConfig.disponible()) {
+            log.warn("Firebase desactivado: no se actualiza el email espejo del uid {}", uid);
+            return;
+        }
         try {
             FirebaseAuth.getInstance().updateUser(new UserRecord.UpdateRequest(uid).setEmail(nuevoEmail));
         } catch (FirebaseAuthException e) {
@@ -52,6 +61,10 @@ public class FirebaseUserMirrorService {
     // Cambio de contraseña desde "Mi perfil": mantiene la cuenta espejo con la misma clave. Si
     // falla no frena el cambio (la contraseña real es la de nuestra base); queda en el log.
     public void actualizarContrasena(String uid, String nuevaContrasena) {
+        if (!FirebaseConfig.disponible()) {
+            log.warn("Firebase desactivado: no se actualiza la contraseña espejo del uid {}", uid);
+            return;
+        }
         try {
             FirebaseAuth.getInstance().updateUser(new UserRecord.UpdateRequest(uid).setPassword(nuevaContrasena));
         } catch (FirebaseAuthException e) {
@@ -63,6 +76,9 @@ public class FirebaseUserMirrorService {
     // inicia sesión en Firebase con la contraseña que escribió y manda el idToken como prueba.
     // Devuelve el uid si el token es válido, o null si no lo es.
     public String uidDeToken(String idToken) {
+        if (!FirebaseConfig.disponible()) {
+            return null;
+        }
         try {
             return FirebaseAuth.getInstance().verifyIdToken(idToken).getUid();
         } catch (FirebaseAuthException | IllegalArgumentException e) {
