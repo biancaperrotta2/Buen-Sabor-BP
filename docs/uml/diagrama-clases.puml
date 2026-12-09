@@ -1,0 +1,356 @@
+@startuml diagrama-clases
+' Diagrama de clases de El Buen Sabor: las entidades JPA del paquete
+' com.aluracursos.buensaborbp.entity, tal como están en el código.
+' Para regenerar la imagen: java -jar plantuml.jar -tpng -tsvg docs/uml/diagrama-clases.puml
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam class {
+  BackgroundColor #FFFDF7
+  BorderColor #8A5A2B
+  ArrowColor #5A3A1B
+}
+skinparam package {
+  BackgroundColor #FAF4EA
+  BorderColor #C9A97E
+}
+hide empty members
+title El Buen Sabor — Diagrama de clases
+
+package "Catálogo" {
+  abstract class Articulo {
+    - id : Long
+    - nombre : String
+    - precioVenta : BigDecimal
+    - precioCosto : BigDecimal
+    - margen : Float
+    - activo : Boolean
+    - esVendible : Boolean
+    - tiempoEstimadoMinutos : Integer
+    - unidadMedidaEnum : UnidadMedidaEnum
+    - fechaModificacion : LocalDateTime
+    + convertirACantidadBase(cantidad) : double
+    + convertirDesdeCantidadBase(cantidad) : double
+    + {abstract} hayStockPara(cantidad) : boolean
+    + {abstract} reservarStock(cantidad, nombre)
+    + {abstract} liberarStock(cantidad)
+    + {abstract} confirmarStock(cantidad)
+  }
+
+  class ArticuloInsumo {
+    - stockActual : Double
+    - stockMinimo : Double
+    - stockMaximo : Double
+    - stockReservado : Double
+    + getStockDisponible() : Double
+    + calcularPrecioVenta(precioManual)
+    + tieneStockMinimo() : boolean
+  }
+
+  class ArticuloManufacturado {
+    - descripcion : String
+    - preparacion : String
+    - esSemielaborado : Boolean
+    - stockActual : Double
+    - stockMinimo : Double
+    - stockMaximo : Double
+    - stockReservado : Double
+    + calcularPrecioCosto()
+    + actualizarStockDesdeExistencias(hoy)
+  }
+
+  class ArticuloManufacturadoDetalle {
+    - cantidad : Double
+  }
+
+  class Promocion {
+    - tipoPromocion : TipoPromocion
+    - fechaDesde : LocalDate
+    - fechaHasta : LocalDate
+    - horaDesde : LocalTime
+    - horaHasta : LocalTime
+    - descripcionDescuento : String
+    - precioTotal : BigDecimal
+    + calcularPrecioCosto()
+    + calcularPrecioTotal()
+  }
+
+  class PromocionDetalle {
+    - cantidad : Integer
+  }
+
+  class Categoria {
+    - id : Long
+    - denominacion : String
+    - tipo : TipoCategoria
+    - activo : Boolean
+    - publico : Boolean
+    - imagenUrl : String
+    + exigirTipo(esperado, queSeGuarda)
+  }
+
+  class ExistenciaInsumo {
+    - fechaCompra : LocalDate
+    - fechaVencimiento : LocalDate
+    - cantidad : Double
+    - costoUnitario : BigDecimal
+  }
+
+  class ExistenciaSemielaborado {
+    - fechaElaboracion : LocalDate
+    - fechaVencimiento : LocalDate
+    - cantidad : Double
+    - cantidadRestante : Double
+    - costoUnitario : BigDecimal
+    - descartado : Boolean
+    + estaVigente(hoy) : boolean
+  }
+
+  class UnidadMedida {
+    - denominacion : String
+    - abreviatura : String
+  }
+}
+
+package "Imágenes" {
+  abstract class Imagen {
+    - id : Long
+    - denominacion : String
+    - urlImagen : String
+  }
+  class ImagenArticulo
+  class ImagenPromocion
+  class ImagenUsuario
+}
+
+package "Usuarios" {
+  class Usuario {
+    - id_usuario : Long
+    - nombre : String
+    - apellido : String
+    - usuario : String
+    - email : String
+    - password : String
+    - telefono : String
+    - rol : Rol
+    - fechaRegistro : LocalDateTime
+    - firebaseUid : String
+    - oauth2Id : String
+    + estaActivo() : boolean
+  }
+  class Cliente {
+    - fechaNacimiento : LocalDate
+    - activo : Boolean
+  }
+  class Empleado {
+    - activo : Boolean
+  }
+}
+
+package "Ubicación y local" {
+  class Domicilio {
+    - calle : String
+    - numero : String
+    - cp : String
+    - piso : String
+    - nroDepto : String
+    - alias : String
+    - localidad : String
+    - aclaraciones : String
+    - latitud : Double
+    - longitud : Double
+    - activo : boolean
+  }
+  class Ciudad {
+    - nombre : String
+    - costoEnvio : BigDecimal
+  }
+  class Provincia {
+    - nombre : String
+  }
+  class Pais {
+    - nombre : String
+  }
+  class Empresa {
+    - nombre : String
+    - razonSocial : String
+    - cuit : Long
+  }
+  class Sucursal {
+    - nombre : String
+    - horarioApertura : LocalTime
+    - horarioCierre : LocalTime
+    - activo : Boolean
+    - abiertoManual : Boolean
+    + estaAbierta(hora) : boolean
+  }
+}
+
+package "Pedidos y pagos" {
+  class Carrito {
+    + calcularSubtotal() : BigDecimal
+  }
+  class DetalleCarrito {
+    - cantidad : Integer
+  }
+  class Pedido {
+    - id : Long
+    - fechaPedido : LocalDate
+    - horaEstimadaFinalizacion : LocalTime
+    - estado : Estado
+    - estadoPago : EstadoPago
+    - tipoEnvio : TipoEnvio
+    - formaPago : FormaPago
+    - total : BigDecimal
+    - costoTotal : BigDecimal
+    - gastosEnvio : BigDecimal
+    - descuento : BigDecimal
+    - domicilioSnapshot : String
+    - aclaraciones : String
+    - motivoCancelacion : String
+    - reintegroPendiente : Boolean
+    - avisoCancelacionPendiente : Boolean
+    + calcularTotal()
+    + calcularCostoTotal()
+    + demorar()
+    + reservarStock()
+    + confirmarStock()
+    + liberarStock()
+    + registrarEstado(estado, usuario)
+  }
+  class DetallePedido {
+    - cantidad : Integer
+    - subtotal : BigDecimal
+  }
+  class HistorialEstadoPedido {
+    - estado : Estado
+    - fecha : LocalDateTime
+    - usuario : String
+  }
+  class DetalleMercadoPago {
+    - id_Pago : Long
+    - idPreferencia : String
+    - tipoPago : String
+  }
+  class OrdenCriptoSimulada {
+    - idPedido : Long
+    - montoUsd : BigDecimal
+    - moneda : String
+    - estado : String
+  }
+  class Factura {
+    - fechaFacturacion : LocalDate
+    - numeroComprobante : Long
+    - totalVenta : BigDecimal
+    - formaPago : FormaPago
+    - estadoPago : EstadoPago
+  }
+  class DetalleFactura {
+    - cantidad : Integer
+    - subTotal : BigDecimal
+  }
+}
+
+package "Enumeraciones" {
+  enum Estado {
+    PENDIENTE
+    EN_PROCESO
+    DEMORADO
+    PREPARADO
+    EN_CAMINO
+    ENTREGADO
+    CANCELADO
+  }
+  enum EstadoPago {
+    PENDIENTE
+    PAGADO
+    RECHAZADO
+    REINTEGRADO
+  }
+  enum FormaPago {
+    EFECTIVO
+    MERCADO_PAGO
+    CRIPTO
+  }
+  enum TipoEnvio {
+    DELIVERY
+    TAKE_AWAY
+  }
+  enum Rol {
+    ADMIN
+    CAJERO
+    COCINERO
+    REPARTIDOR
+    CLIENTE
+    EMPLEADO
+  }
+  enum UnidadMedidaEnum {
+    GR
+    KG
+    ML
+    L
+    UNIDAD
+  }
+  enum TipoCategoria {
+    PRODUCTO
+    INSUMO
+    SEMIELABORADO
+  }
+  enum TipoPromocion {
+    HAPPY_HOUR
+    VERANO
+    INVIERNO
+  }
+}
+
+' ---- Herencias (JOINED) ----
+Articulo <|-- ArticuloInsumo
+Articulo <|-- ArticuloManufacturado
+Articulo <|-- Promocion
+Usuario <|-- Cliente
+Usuario <|-- Empleado
+Imagen <|-- ImagenArticulo
+Imagen <|-- ImagenPromocion
+Imagen <|-- ImagenUsuario
+
+' ---- Catálogo ----
+Articulo "*" --> "0..1" Categoria : categoria
+Categoria "0..1" -- "*" Categoria : padre / subcategorías
+ArticuloManufacturado "1" *-- "*" ArticuloManufacturadoDetalle : receta
+ArticuloManufacturadoDetalle "*" --> "1" Articulo : componente
+Promocion "1" *-- "*" PromocionDetalle : incluye
+PromocionDetalle "*" --> "1" Articulo : artículo
+ArticuloInsumo "1" *-- "*" ExistenciaInsumo : compras
+ArticuloManufacturado "1" *-- "*" ExistenciaSemielaborado : lotes
+Articulo "1" *-- "*" ImagenArticulo
+Promocion "1" *-- "*" ImagenPromocion
+Usuario "1" *-- "*" ImagenUsuario
+
+' ---- Ubicación ----
+Pais "1" *-- "*" Provincia
+Provincia "1" *-- "*" Ciudad
+Ciudad "1" -- "*" Domicilio
+Cliente "*" -- "*" Domicilio : direcciones
+Empresa "1" *-- "*" Sucursal
+Sucursal "1" *-- "1" Domicilio
+
+' ---- Pedidos ----
+Cliente "1" -- "0..1" Carrito
+Carrito "1" *-- "*" DetalleCarrito
+DetalleCarrito "*" --> "1" Articulo
+Cliente "1" -- "*" Pedido
+Pedido "*" --> "0..1" Empleado : repartidor
+Pedido "*" --> "0..1" Domicilio
+Pedido "*" --> "1" Sucursal
+Pedido "1" *-- "*" DetallePedido
+DetallePedido "*" --> "1" Articulo
+Pedido "1" *-- "*" HistorialEstadoPedido
+Pedido "1" *-- "0..1" DetalleMercadoPago
+Pedido "1" -- "0..1" Factura
+Factura "1" *-- "*" DetalleFactura
+DetalleFactura "*" --> "1" Articulo
+OrdenCriptoSimulada ..> Pedido : idPedido
+
+@enduml
