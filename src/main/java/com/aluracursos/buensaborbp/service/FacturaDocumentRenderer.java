@@ -10,6 +10,7 @@ import com.lowagie.text.DocumentException;
 import com.lowagie.text.Element;
 import com.lowagie.text.Font;
 import com.lowagie.text.FontFactory;
+import com.lowagie.text.Image;
 import com.lowagie.text.PageSize;
 import com.lowagie.text.Paragraph;
 import com.lowagie.text.Phrase;
@@ -21,6 +22,16 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.geom.Arc2D;
+import java.awt.geom.Area;
+import java.awt.geom.Ellipse2D;
+import java.awt.geom.Path2D;
+import java.awt.geom.Rectangle2D;
+import java.awt.geom.RoundRectangle2D;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -85,11 +96,10 @@ public class FacturaDocumentRenderer {
                 .encabezado { width: 100%%; border-collapse: collapse; }
                 .encabezado td { vertical-align: top; padding: 0; }
                 .titulo { font-size: 15px; margin-bottom: 4px; }
-                .empresa { background: #e5e5e5; padding: 10px 12px; width: 300px; }
+                .empresa { background: #f6efe2; padding: 10px 12px; width: 300px; }
                 .empresa table { border-collapse: collapse; }
                 .empresa td { vertical-align: middle; font-size: 11px; line-height: 1.4; }
-                .logo { width: 52px; height: 52px; border-radius: 50%%; background: #9a9a9a; color: #fff; font-weight: bold;
-                        font-size: 14px; text-align: center; line-height: 52px; margin-right: 10px; }
+                .logo { width: 52px; height: 52px; margin-right: 10px; display: block; }
                 .detalle { width: 100%%; border-collapse: collapse; margin-top: 22px; }
                 .detalle th { text-align: left; color: #777; font-weight: normal; font-size: 11px; text-transform: uppercase;
                               border-bottom: 1px solid #ddd; padding: 8px; }
@@ -115,7 +125,7 @@ public class FacturaDocumentRenderer {
                 <td style="text-align:right">
                   <div class="empresa" style="display:inline-block; text-align:left">
                     <table><tr>
-                      <td><div class="logo">EBS</div></td>
+                      <td><svg class="logo" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="31" fill="#f2b52c"/><path d="M14 30.5c0-9.4 8-16 18-16s18 6.6 18 16c0 .8-.6 1.5-1.5 1.5h-33c-.9 0-1.5-.7-1.5-1.5Z" fill="#1c1815"/><path d="M13 34h38l-4 3.2-3.6-2.2-4 3-4-3-3.4 3.4-3.6-3.4-4 3-4-3-3.4 2.4Z" fill="#1c1815"/><rect x="13" y="39" width="38" height="5.5" rx="2.75" fill="#1c1815"/><path d="M14.5 47h35c0 3.3-2.7 5.5-6 5.5h-23c-3.3 0-6-2.2-6-5.5Z" fill="#1c1815"/></svg></td>
                       <td>%s</td>
                     </tr></table>
                   </div>
@@ -157,6 +167,42 @@ public class FacturaDocumentRenderer {
             );
     }
 
+    // Sello de la marca (hamburguesa en carbón sobre círculo mostaza), el mismo dibujo que el logo SVG
+    // del frontend. Se dibuja con Java2D porque OpenPDF no lee SVG; coordenadas del viewBox 0 0 64 64.
+    private static Image selloParaPdf() {
+        int escala = 4;
+        BufferedImage imagen = new BufferedImage(64 * escala, 64 * escala, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = imagen.createGraphics();
+        try {
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.scale(escala, escala);
+            g.setColor(new Color(0xF2, 0xB5, 0x2C));
+            g.fill(new Ellipse2D.Double(1, 1, 62, 62));
+            g.setColor(new Color(0x1C, 0x18, 0x15));
+            g.fill(new Arc2D.Double(14, 14.5, 36, 35, 0, 180, Arc2D.CHORD));
+            Path2D queso = new Path2D.Double();
+            double[][] puntos = {{13, 34}, {51, 34}, {47, 37.2}, {43.4, 35}, {39.4, 38}, {35.4, 35}, {32, 38.4},
+                    {28.4, 35}, {24.4, 38}, {20.4, 35}, {17, 37.4}};
+            queso.moveTo(puntos[0][0], puntos[0][1]);
+            for (int i = 1; i < puntos.length; i++) {
+                queso.lineTo(puntos[i][0], puntos[i][1]);
+            }
+            queso.closePath();
+            g.fill(queso);
+            g.fill(new RoundRectangle2D.Double(13, 39, 38, 5.5, 5.5, 5.5));
+            Area panAbajo = new Area(new RoundRectangle2D.Double(14.5, 41.5, 35, 11, 12, 11));
+            panAbajo.intersect(new Area(new Rectangle2D.Double(0, 47, 64, 10)));
+            g.fill(panAbajo);
+        } finally {
+            g.dispose();
+        }
+        try {
+            return Image.getInstance(imagen, null);
+        } catch (IOException e) {
+            throw new IllegalStateException("No se pudo dibujar el logo de la factura", e);
+        }
+    }
+
     public byte[] renderizarPdf(FacturaFullResponse factura) {
         Document document = new Document(PageSize.A4, 40, 40, 40, 40);
         ByteArrayOutputStream salida = new ByteArrayOutputStream();
@@ -167,7 +213,6 @@ public class FacturaDocumentRenderer {
         Font chicaNegrita = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8);
         Font negrita = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10);
         Font titulo = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12);
-        Font logo = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11, Color.WHITE);
         Font total = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12);
 
         try {
@@ -191,8 +236,7 @@ public class FacturaDocumentRenderer {
 
             PdfPTable recuadro = new PdfPTable(2);
             recuadro.setWidths(new float[]{0.6f, 2f});
-            PdfPCell celdaLogo = sinBorde(new PdfPCell(new Phrase("EBS", logo)));
-            celdaLogo.setBackgroundColor(new Color(154, 154, 154));
+            PdfPCell celdaLogo = sinBorde(new PdfPCell(selloParaPdf(), true));
             celdaLogo.setHorizontalAlignment(Element.ALIGN_CENTER);
             celdaLogo.setVerticalAlignment(Element.ALIGN_MIDDLE);
             celdaLogo.setFixedHeight(40);
@@ -206,7 +250,7 @@ public class FacturaDocumentRenderer {
             }
             recuadro.addCell(datos);
             PdfPCell celdaRecuadro = sinBorde(new PdfPCell(recuadro));
-            celdaRecuadro.setBackgroundColor(new Color(229, 229, 229));
+            celdaRecuadro.setBackgroundColor(new Color(246, 239, 226));
             celdaRecuadro.setPadding(8);
             encabezado.addCell(celdaRecuadro);
             document.add(encabezado);
