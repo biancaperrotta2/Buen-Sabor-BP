@@ -185,6 +185,5 @@ Las listas del administrador aceptan `?busqueda=&page=&size=&sort=campo,asc|desc
 
 ---
 
-## Integrantes
-- Cerutti Paolo
+## Integrante
 - Perrotta Bianca
