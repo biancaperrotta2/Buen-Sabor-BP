@@ -20,7 +20,7 @@ API REST del sistema **El Buen Sabor**, un local de comidas de Godoy Cruz (Mendo
 ## 1. Cómo levantarlo
 
 ### Requisitos
-- **JDK 21** (el proyecto compila con `release 21`).
+- **JDK 21** .
 - **MySQL 8** corriendo en `localhost:3306` con una base vacía llamada `elbuensaborbp`. Las tablas se crean solas al arrancar (`spring.jpa.hibernate.ddl-auto=update`).
 - No hace falta instalar Maven: se usa el *wrapper* incluido (`mvnw` / `mvnw.cmd`).
 
