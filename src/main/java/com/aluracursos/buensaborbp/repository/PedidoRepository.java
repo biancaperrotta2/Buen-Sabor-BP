@@ -55,6 +55,8 @@ public interface PedidoRepository extends BaseRepository<Pedido, Long> {
     Page<Pedido> buscarEnEstados(@Param("estados") List<Estado> estados, @Param("busqueda") String busqueda, Pageable pageable);
 
     // --- Reportes de administrador ---
+    List<Pedido> findByFechaPedidoOrderByIdAsc(LocalDate fecha);
+
     List<Pedido> findByFechaPedidoBetweenAndEstado(LocalDate desde, LocalDate hasta, Estado estado);
 
     List<Pedido> findByFechaPedidoBetweenAndEstadoNot(LocalDate desde, LocalDate hasta, Estado estadoExcluido);

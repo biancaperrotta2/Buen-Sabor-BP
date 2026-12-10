@@ -42,4 +42,10 @@ public class ExistenciaInsumo {
 
     @Column(nullable = false, precision = 15, scale = 2)
     private BigDecimal costoUnitario;
+
+    // Compra a proveedor de la que forma parte (null si se cargó suelta desde la ficha del insumo).
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "compra_id")
+    @ToString.Exclude
+    private Compra compra;
 }

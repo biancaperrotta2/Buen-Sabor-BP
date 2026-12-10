@@ -33,4 +33,7 @@ public interface ReporteService {
     // Cantidad de pedidos ENTREGADO y su recaudación total, entre las dos fechas
     // (tarjeta/gráfico "Ingresos" del dashboard de admin).
     ResumenIngresosResponse resumenIngresos(LocalDate desde, LocalDate hasta);
+
+    // Resumen y órdenes de un día (sección "Ventas del día").
+    com.aluracursos.buensaborbp.dto.VentasDiaResponse ventasDia(LocalDate fecha);
 }

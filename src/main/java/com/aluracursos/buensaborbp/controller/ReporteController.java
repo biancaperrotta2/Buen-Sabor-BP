@@ -63,6 +63,13 @@ public class ReporteController {
         return ResponseEntity.ok(reporteService.stockPorNivel(categoria, nivel));
     }
 
+    // Sección "Ventas del día": por defecto, hoy.
+    @GetMapping("/ventas-dia")
+    public ResponseEntity<com.aluracursos.buensaborbp.dto.VentasDiaResponse> ventasDia(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha) {
+        return ResponseEntity.ok(reporteService.ventasDia(fecha != null ? fecha : LocalDate.now()));
+    }
+
     @GetMapping("/resumen-ingresos")
     public ResponseEntity<ResumenIngresosResponse> resumenIngresos(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,

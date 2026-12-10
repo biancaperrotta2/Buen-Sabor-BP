@@ -9,6 +9,7 @@ import com.aluracursos.buensaborbp.dto.NivelStock;
 import com.aluracursos.buensaborbp.dto.OrdenesPorClienteResponse;
 import com.aluracursos.buensaborbp.dto.RankingProductoResponse;
 import com.aluracursos.buensaborbp.dto.ResumenIngresosResponse;
+import com.aluracursos.buensaborbp.dto.VentasDiaResponse;
 import com.aluracursos.buensaborbp.entity.ArticuloInsumo;
 import com.aluracursos.buensaborbp.entity.ArticuloManufacturado;
 import com.aluracursos.buensaborbp.entity.Cliente;
@@ -23,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
@@ -173,6 +175,58 @@ public class ReporteServiceImpl implements ReporteService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         return new ResumenIngresosResponse(pedidos.size(), total);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public VentasDiaResponse ventasDia(LocalDate fecha) {
+        List<Pedido> pedidos = pedidoRepository.findByFechaPedidoOrderByIdAsc(fecha);
+        List<Pedido> vendidos = pedidos.stream().filter(p -> p.getEstado() == Estado.ENTREGADO).toList();
+        List<Pedido> enCurso = pedidos.stream()
+                .filter(p -> p.getEstado() != Estado.ENTREGADO && p.getEstado() != Estado.CANCELADO).toList();
+        long canceladas = pedidos.stream().filter(p -> p.getEstado() == Estado.CANCELADO).count();
+
+        BigDecimal total = sumar(vendidos, Pedido::getTotal);
+        BigDecimal costo = sumar(vendidos, Pedido::getCostoTotal);
+        BigDecimal promedio = vendidos.isEmpty() ? BigDecimal.ZERO
+                : total.divide(BigDecimal.valueOf(vendidos.size()), 2, RoundingMode.HALF_UP);
+
+        List<VentasDiaResponse.Orden> ordenes = pedidos.stream().map(p -> new VentasDiaResponse.Orden(
+                p.getId(), horaDeAlta(p),
+                p.getCliente() != null ? (p.getCliente().getNombre() + " " + p.getCliente().getApellido()).trim() : null,
+                p.getDetallePedidos().stream().mapToInt(d -> d.getCantidad() != null ? d.getCantidad() : 0).sum(),
+                p.getFormaPago(), p.getTipoEnvio(), p.getEstado(), p.getEstadoPago(),
+                p.getTotal() != null ? p.getTotal() : BigDecimal.ZERO)).toList();
+
+        return new VentasDiaResponse(fecha, vendidos.size(), total, promedio, costo, total.subtract(costo),
+                enCurso.size(), sumar(enCurso, Pedido::getTotal), canceladas,
+                desglose(vendidos, p -> p.getFormaPago().name()),
+                desglose(vendidos, p -> p.getTipoEnvio().name()),
+                ordenes);
+    }
+
+    private static BigDecimal sumar(List<Pedido> pedidos, java.util.function.Function<Pedido, BigDecimal> campo) {
+        return pedidos.stream().map(campo).map(v -> v != null ? v : BigDecimal.ZERO).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private static List<VentasDiaResponse.Desglose> desglose(List<Pedido> pedidos, java.util.function.Function<Pedido, String> clave) {
+        Map<String, List<Pedido>> grupos = new TreeMap<>();
+        pedidos.forEach(p -> grupos.computeIfAbsent(clave.apply(p), k -> new java.util.ArrayList<>()).add(p));
+        return grupos.entrySet().stream()
+                .map(e -> new VentasDiaResponse.Desglose(e.getKey(), e.getValue().size(), sumar(e.getValue(), Pedido::getTotal)))
+                .sorted(Comparator.comparing(VentasDiaResponse.Desglose::total).reversed())
+                .toList();
+    }
+
+    // Hora en que entró el pedido: el primer cambio de estado del historial (los pedidos
+    // anteriores al historial no la tienen).
+    private static java.time.LocalTime horaDeAlta(Pedido p) {
+        return p.getHistorial().stream()
+                .map(com.aluracursos.buensaborbp.entity.HistorialEstadoPedido::getFecha)
+                .filter(java.util.Objects::nonNull)
+                .min(Comparator.naturalOrder())
+                .map(f -> f.toLocalTime().withNano(0))
+                .orElse(null);
     }
 
     private void validarRango(LocalDate desde, LocalDate hasta) {

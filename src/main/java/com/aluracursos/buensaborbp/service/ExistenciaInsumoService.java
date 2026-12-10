@@ -47,6 +47,14 @@ public class ExistenciaInsumoService {
 
     @Transactional
     public ExistenciaInsumoResponse crear(Long insumoId, ExistenciaInsumoRequest request) {
+        ExistenciaInsumo compra = crearParaCompra(insumoId, request, null);
+        return aResponse(compra.getInsumo(), compra, LocalDate.now());
+    }
+
+    // Igual que crear, pero dejando la existencia asociada a una compra de varios insumos
+    // (sección "Compras"); compra puede ser null.
+    @Transactional
+    public ExistenciaInsumo crearParaCompra(Long insumoId, ExistenciaInsumoRequest request, com.aluracursos.buensaborbp.entity.Compra deCompra) {
         ArticuloInsumo insumo = buscarInsumo(insumoId);
         LocalDate fechaCompra = validarFechas(request);
         double cantidadBase = insumo.convertirACantidadBase(request.cantidad());
@@ -58,10 +66,11 @@ public class ExistenciaInsumoService {
                 .fechaVencimiento(request.fechaVencimiento())
                 .cantidad(cantidadBase)
                 .costoUnitario(request.costoUnitario())
+                .compra(deCompra)
                 .build());
         existenciaRepository.flush();
         actualizarCosto(insumo);
-        return aResponse(insumo, compra, LocalDate.now());
+        return compra;
     }
 
     @Transactional
