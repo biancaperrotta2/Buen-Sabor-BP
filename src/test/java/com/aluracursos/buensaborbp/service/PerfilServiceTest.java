@@ -2,6 +2,7 @@ package com.aluracursos.buensaborbp.service;
 
 import com.aluracursos.buensaborbp.dto.PerfilDtos.ContrasenaRequest;
 import com.aluracursos.buensaborbp.dto.PerfilDtos.DatosRequest;
+import com.aluracursos.buensaborbp.dto.PerfilDtos.EliminarCuentaRequest;
 import com.aluracursos.buensaborbp.dto.PerfilDtos.EmailRequest;
 import com.aluracursos.buensaborbp.dto.PerfilDtos.PerfilResponse;
 import com.aluracursos.buensaborbp.dto.PerfilDtos.TelefonoRequest;
@@ -10,6 +11,7 @@ import com.aluracursos.buensaborbp.entity.Empleado;
 import com.aluracursos.buensaborbp.entity.Enums.Rol;
 import com.aluracursos.buensaborbp.exception.ContrasenaIncorrectaException;
 import com.aluracursos.buensaborbp.infra.security.FirebaseUserMirrorService;
+import com.aluracursos.buensaborbp.repository.PedidoRepository;
 import com.aluracursos.buensaborbp.repository.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -36,6 +38,7 @@ class PerfilServiceTest {
 
     @Mock private UsuarioRepository usuarioRepository;
     @Mock private FirebaseUserMirrorService firebase;
+    @Mock private PedidoRepository pedidoRepository;
     private final PasswordEncoder encoder = new BCryptPasswordEncoder(4);
 
     private PerfilService service;
@@ -44,7 +47,7 @@ class PerfilServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new PerfilService(usuarioRepository, encoder, firebase);
+        service = new PerfilService(usuarioRepository, encoder, firebase, pedidoRepository);
         cliente = new Cliente();
         cliente.setId_usuario(10L);
         cliente.setNombre("Ana");
@@ -177,5 +180,60 @@ class PerfilServiceTest {
                 () -> service.cambiarContrasena(10L, new ContrasenaRequest("deFirebase1", "nueva456", "nueva456", "token-otro")));
         service.cambiarContrasena(10L, new ContrasenaRequest("deFirebase1", "nueva456", "nueva456", "token-ana"));
         assertThat(encoder.matches("nueva456", cliente.getPassword())).isTrue();
+    }
+
+    // ---------- Eliminar cuenta ----------
+
+    @Test
+    @DisplayName("Eliminar cuenta: un cliente sin pedidos en curso queda desactivado")
+    void eliminarCuentaCliente() {
+        when(pedidoRepository.clienteTienePedidosEnCurso(eq(10L), any())).thenReturn(false);
+        service.eliminarCuenta(10L, new EliminarCuentaRequest("vieja123", null));
+        assertThat(cliente.getActivo()).isFalse();
+        verify(usuarioRepository).save(cliente);
+    }
+
+    @Test
+    @DisplayName("Eliminar cuenta: con pedidos en curso no se permite")
+    void eliminarCuentaConPedidosEnCurso() {
+        when(pedidoRepository.clienteTienePedidosEnCurso(eq(10L), any())).thenReturn(true);
+        assertThrows(IllegalStateException.class,
+                () -> service.eliminarCuenta(10L, new EliminarCuentaRequest("vieja123", null)));
+        assertThat(cliente.getActivo()).isNotEqualTo(false);
+        verify(usuarioRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Eliminar cuenta: contraseña incorrecta no desactiva nada")
+    void eliminarCuentaContrasenaIncorrecta() {
+        assertThrows(ContrasenaIncorrectaException.class,
+                () -> service.eliminarCuenta(10L, new EliminarCuentaRequest("otra", null)));
+        assertThat(cliente.getActivo()).isNotEqualTo(false);
+    }
+
+    @Test
+    @DisplayName("Eliminar cuenta: un empleado (no repartidor) queda desactivado")
+    void eliminarCuentaEmpleado() {
+        service.eliminarCuenta(20L, new EliminarCuentaRequest("caja123", null));
+        assertThat(cajero.getActivo()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Eliminar cuenta: un repartidor con entregas en camino no puede")
+    void eliminarCuentaRepartidorEnCamino() {
+        cajero.setRol(Rol.REPARTIDOR);
+        when(pedidoRepository.repartidorTieneEntregasEn(eq(20L), any())).thenReturn(true);
+        assertThrows(IllegalStateException.class,
+                () -> service.eliminarCuenta(20L, new EliminarCuentaRequest("caja123", null)));
+        assertThat(cajero.getActivo()).isNotEqualTo(false);
+    }
+
+    @Test
+    @DisplayName("Eliminar cuenta: el administrador no puede")
+    void eliminarCuentaAdmin() {
+        cajero.setRol(Rol.ADMIN);
+        assertThrows(IllegalStateException.class,
+                () -> service.eliminarCuenta(20L, new EliminarCuentaRequest("caja123", null)));
+        assertThat(cajero.getActivo()).isNotEqualTo(false);
     }
 }

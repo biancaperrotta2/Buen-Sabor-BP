@@ -84,4 +84,10 @@ public final class PerfilDtos {
 
             String firebaseIdToken
     ) {}
+
+    // "Eliminar cuenta": la contraseña actual confirma (no hace falta para una cuenta de Google).
+    public record EliminarCuentaRequest(
+            String contrasenaActual,
+            String firebaseIdToken
+    ) {}
 }

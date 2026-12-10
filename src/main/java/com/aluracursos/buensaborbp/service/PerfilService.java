@@ -2,13 +2,18 @@ package com.aluracursos.buensaborbp.service;
 
 import com.aluracursos.buensaborbp.dto.PerfilDtos.ContrasenaRequest;
 import com.aluracursos.buensaborbp.dto.PerfilDtos.DatosRequest;
+import com.aluracursos.buensaborbp.dto.PerfilDtos.EliminarCuentaRequest;
 import com.aluracursos.buensaborbp.dto.PerfilDtos.EmailRequest;
 import com.aluracursos.buensaborbp.dto.PerfilDtos.PerfilResponse;
 import com.aluracursos.buensaborbp.dto.PerfilDtos.TelefonoRequest;
 import com.aluracursos.buensaborbp.entity.Cliente;
+import com.aluracursos.buensaborbp.entity.Empleado;
+import com.aluracursos.buensaborbp.entity.Enums.Estado;
+import com.aluracursos.buensaborbp.entity.Enums.Rol;
 import com.aluracursos.buensaborbp.entity.Usuario;
 import com.aluracursos.buensaborbp.exception.ContrasenaIncorrectaException;
 import com.aluracursos.buensaborbp.infra.security.FirebaseUserMirrorService;
+import com.aluracursos.buensaborbp.repository.PedidoRepository;
 import com.aluracursos.buensaborbp.repository.UsuarioRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.hibernate.Hibernate;
@@ -16,6 +21,8 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 // "Mi perfil" del usuario logueado.
 // - Cliente (historia #6): edita nombre, apellido y teléfono; email y contraseña con su diálogo.
@@ -28,12 +35,14 @@ public class PerfilService {
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
     private final FirebaseUserMirrorService firebase;
+    private final PedidoRepository pedidoRepository;
 
     public PerfilService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder,
-                         FirebaseUserMirrorService firebase) {
+                         FirebaseUserMirrorService firebase, PedidoRepository pedidoRepository) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.firebase = firebase;
+        this.pedidoRepository = pedidoRepository;
     }
 
     @Transactional(readOnly = true)
@@ -103,6 +112,32 @@ public class PerfilService {
         if (usuario.getFirebaseUid() != null) {
             firebase.actualizarContrasena(usuario.getFirebaseUid(), request.nuevaContrasena());
         }
+    }
+
+    // "Eliminar cuenta" (cualquier cuenta menos el administrador): es una baja lógica, igual que
+    // "Desactivar" en Clientes/Empleados. Los pedidos y facturas se conservan y el administrador
+    // puede reactivarla. No se permite con pedidos en curso (cliente) o entregas en camino (repartidor).
+    @Transactional
+    public void eliminarCuenta(Long idUsuario, EliminarCuentaRequest request) {
+        Usuario usuario = (Usuario) Hibernate.unproxy(buscar(idUsuario));
+        if (usuario.getRol() == Rol.ADMIN) {
+            throw new IllegalStateException("La cuenta del administrador no se puede eliminar");
+        }
+        if (!esCuentaGoogle(usuario)) {
+            verificarContrasena(usuario, request.contrasenaActual(), request.firebaseIdToken());
+        }
+        if (usuario instanceof Cliente c) {
+            if (pedidoRepository.clienteTienePedidosEnCurso(idUsuario, List.of(Estado.ENTREGADO, Estado.CANCELADO))) {
+                throw new IllegalStateException("Tenés pedidos en curso. Podés eliminar tu cuenta cuando se entreguen o se cancelen.");
+            }
+            c.setActivo(false);
+        } else if (usuario instanceof Empleado e) {
+            if (e.getRol() == Rol.REPARTIDOR && pedidoRepository.repartidorTieneEntregasEn(idUsuario, Estado.EN_CAMINO)) {
+                throw new IllegalStateException("Tenés entregas en camino. Podés eliminar tu cuenta cuando las termines.");
+            }
+            e.setActivo(false);
+        }
+        usuarioRepository.save(usuario);
     }
 
     // ---------- auxiliares ----------

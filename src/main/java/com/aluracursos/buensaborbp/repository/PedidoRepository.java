@@ -24,6 +24,13 @@ public interface PedidoRepository extends BaseRepository<Pedido, Long> {
     @Query("SELECT p FROM Pedido p WHERE p.estado = :estado AND p.tipoEnvio = :tipoEnvio AND p.repartidor IS NULL ORDER BY p.horaEstimadaFinalizacion ASC")
     List<Pedido> findDisponiblesParaEnvio(@Param("estado") Estado estado, @Param("tipoEnvio") TipoEnvio tipoEnvio);
 
+    // Pedidos de un cliente que todavía no terminaron (para no dejarlo eliminar su cuenta).
+    @Query("SELECT COUNT(p) > 0 FROM Pedido p WHERE p.cliente.id_usuario = :clienteId AND p.estado NOT IN :terminados")
+    boolean clienteTienePedidosEnCurso(@Param("clienteId") Long clienteId, @Param("terminados") List<Estado> terminados);
+
+    @Query("SELECT COUNT(p) > 0 FROM Pedido p WHERE p.repartidor.id_usuario = :repartidorId AND p.estado = :estado")
+    boolean repartidorTieneEntregasEn(@Param("repartidorId") Long repartidorId, @Param("estado") Estado estado);
+
     @Query("SELECT p FROM Pedido p WHERE p.repartidor.id_usuario = :repartidorId ORDER BY p.fechaPedido DESC")
     List<Pedido> findByRepartidorIdOrderByFechaPedidoDesc(@Param("repartidorId") Long repartidorId);
 

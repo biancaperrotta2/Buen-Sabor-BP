@@ -1,5 +1,6 @@
 package com.aluracursos.buensaborbp.controller;
 
+import com.aluracursos.buensaborbp.dto.PerfilDtos;
 import com.aluracursos.buensaborbp.dto.PerfilDtos.ContrasenaRequest;
 import com.aluracursos.buensaborbp.dto.PerfilDtos.DatosRequest;
 import com.aluracursos.buensaborbp.dto.PerfilDtos.EmailRequest;
@@ -45,6 +46,14 @@ public class PerfilController {
     public ResponseEntity<PerfilResponse> cambiarEmail(@AuthenticationPrincipal Usuario usuario,
                                                        @Valid @RequestBody EmailRequest request) {
         return ResponseEntity.ok(perfilService.cambiarEmail(usuario.getId_usuario(), request));
+    }
+
+    // Baja lógica de la propia cuenta (no del administrador). Después el token deja de valer.
+    @PostMapping("/eliminar")
+    public ResponseEntity<Void> eliminarCuenta(@AuthenticationPrincipal Usuario usuario,
+                                               @RequestBody PerfilDtos.EliminarCuentaRequest request) {
+        perfilService.eliminarCuenta(usuario.getId_usuario(), request);
+        return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/contrasena")

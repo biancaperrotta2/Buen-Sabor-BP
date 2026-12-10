@@ -432,7 +432,12 @@ public class PedidoServiceImpl extends BaseServiceImpl<Pedido, Long> implements 
     private PedidoTablaResponse aFila(Pedido p) {
         return new PedidoTablaResponse(p.getId(), p.getFechaPedido(), p.getHoraEstimadaFinalizacion(),
             p.getCliente() != null ? nombreDe(p.getCliente()) : null, p.getTipoEnvio(), p.getEstado(),
-            p.getEstadoPago(), p.getFormaPago(), p.getTotal());
+            p.getEstadoPago(), p.getFormaPago(), p.getTotal(),
+            pedidoMapper.toItemsCocina(p.getDetallePedidos()).stream()
+                .map(i -> i.cantidad() + " × " + i.nombre())
+                .toList(),
+            p.getAclaraciones(),
+            List.copyOf(estadosPermitidos(p, rolActual())));
     }
 
     private PedidoGestionResponse.Pago datosDePago(Pedido p) {
