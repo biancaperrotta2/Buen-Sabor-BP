@@ -75,4 +75,20 @@ class VentasDiaTest {
         assertThat(r.ordenes()).hasSize(4);
         assertThat(r.ordenes().get(0).hora()).isEqualTo(LocalTime.of(19, 17, 5));
     }
+
+    @Test
+    @DisplayName("Resumen de ingresos del panel: total vendido, costo y ganancia real de los entregados")
+    void resumenIngresos_calculaGanancia() {
+        when(pedidoRepository.findByFechaPedidoBetweenAndEstado(dia, dia, Estado.ENTREGADO)).thenReturn(List.of(
+                pedido(1, Estado.ENTREGADO, FormaPago.EFECTIVO, TipoEnvio.DELIVERY, 12000, 5000),
+                pedido(2, Estado.ENTREGADO, FormaPago.MERCADO_PAGO, TipoEnvio.TAKE_AWAY, 4000, 1000)));
+        ReporteServiceImpl service = new ReporteServiceImpl(pedidoRepository, insumoRepository, manufacturadoRepository, insumoMapper);
+
+        var r = service.resumenIngresos(dia, dia);
+
+        assertThat(r.cantidadOrdenes()).isEqualTo(2);
+        assertThat(r.totalIngresos()).isEqualByComparingTo("16000");
+        assertThat(r.costoTotal()).isEqualByComparingTo("6000");
+        assertThat(r.ganancia()).isEqualByComparingTo("10000");
+    }
 }

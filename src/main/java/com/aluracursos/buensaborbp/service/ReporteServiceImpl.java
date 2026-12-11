@@ -170,11 +170,9 @@ public class ReporteServiceImpl implements ReporteService {
         validarRango(desde, hasta);
         List<Pedido> pedidos = pedidoRepository.findByFechaPedidoBetweenAndEstado(desde, hasta, Estado.ENTREGADO);
 
-        BigDecimal total = pedidos.stream()
-                .map(p -> p.getTotal() != null ? p.getTotal() : BigDecimal.ZERO)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        return new ResumenIngresosResponse(pedidos.size(), total);
+        BigDecimal total = sumar(pedidos, Pedido::getTotal);
+        BigDecimal costo = sumar(pedidos, Pedido::getCostoTotal);
+        return new ResumenIngresosResponse(pedidos.size(), total, costo, total.subtract(costo));
     }
 
     @Override
