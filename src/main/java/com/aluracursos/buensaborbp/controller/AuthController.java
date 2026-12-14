@@ -75,6 +75,7 @@ public class AuthController {
         return ResponseEntity.ok(new LoginResponse(token));
     }
 
+    // se revisa despues de validar la contraseña, asi no se puede saber que cuentas existen
     private void exigirActivo(Usuario usuario) {
         if (!usuario.estaActivo()) {
             throw new CuentaDesactivadaException();

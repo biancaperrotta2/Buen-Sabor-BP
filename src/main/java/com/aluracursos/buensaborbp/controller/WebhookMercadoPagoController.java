@@ -41,6 +41,7 @@ public class WebhookMercadoPagoController {
         }
 
         try {
+            // con la firma sabemos que el aviso lo manda mercado pago y no cualquiera
             WebhookSignatureValidator.validate(xSignature, xRequestId, dataId, webhookSecret);
         } catch (MPInvalidWebhookSignatureException e) {
             log.warn("Firma inválida en webhook de Mercado Pago (x-request-id={})", xRequestId);

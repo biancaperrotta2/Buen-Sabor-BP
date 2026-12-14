@@ -81,6 +81,7 @@ public class PedidoServiceImpl extends BaseServiceImpl<Pedido, Long> implements 
     private final TiempoEstimadoPedido tiempoEstimadoPedido;
     private final PasarelaCripto pasarelaCripto;
 
+    // a que estados se puede pasar desde cada estado
     private static final Map<Estado, Set<Estado>> TRANSICIONES_VALIDAS = Map.of(
             Estado.PENDIENTE, Set.of(Estado.EN_PROCESO, Estado.CANCELADO),
             Estado.EN_PROCESO, Set.of(Estado.DEMORADO, Estado.PREPARADO, Estado.CANCELADO),
@@ -213,6 +214,7 @@ public class PedidoServiceImpl extends BaseServiceImpl<Pedido, Long> implements 
 
         pedido.calcularTotal();
         pedido.calcularCostoTotal();
+        // se reserva el stock al hacer el pedido asi no lo usa otro mientras esta pendiente
         pedido.reservarStock();
         pedido.setHoraEstimadaFinalizacion(tiempoEstimadoPedido.calcular(pedido, LocalTime.now()));
 
@@ -271,6 +273,7 @@ public class PedidoServiceImpl extends BaseServiceImpl<Pedido, Long> implements 
                 "Un pedido con envío a domicilio se entrega desde el flujo del repartidor (PATCH /pedidos/{id}/entregar), no desde este endpoint");
         }
 
+        // si es pago online no se puede aceptar hasta que este pagado
         if (nuevoEstado == Estado.EN_PROCESO && pedido.getFormaPago().esOnline()
                 && pedido.getEstadoPago() != EstadoPago.PAGADO) {
             throw new IllegalStateException(
@@ -576,6 +579,7 @@ public class PedidoServiceImpl extends BaseServiceImpl<Pedido, Long> implements 
         if (nuevo == EstadoPago.REINTEGRADO) {
             pedido.setReintegroPendiente(false);
         }
+        // si el pago se rechaza el pedido se cancela solo y se libera el stock
         if ((nuevo == EstadoPago.RECHAZADO || nuevo == EstadoPago.REINTEGRADO)
                 && pedido.getEstado() != Estado.CANCELADO
                 && pedido.getEstado() != Estado.ENTREGADO) {
@@ -634,11 +638,13 @@ public class PedidoServiceImpl extends BaseServiceImpl<Pedido, Long> implements 
         }
 
         if (nuevoEstado == Estado.EN_PROCESO && estadoAnterior == Estado.PENDIENTE) {
+            // cuando el cajero lo acepta recien ahi se descuenta el stock
             pedido.confirmarStock();
             pedido.setHoraEstimadaFinalizacion(tiempoEstimadoPedido.calcular(pedido, LocalTime.now()));
         }
 
         if (nuevoEstado == Estado.CANCELADO && estadoAnterior != Estado.CANCELADO) {
+            // si se cancela se devuelve lo que estaba reservado
             pedido.liberarStock();
             pedido.setAvisoCancelacionPendiente(true);
         }
@@ -652,6 +658,7 @@ public class PedidoServiceImpl extends BaseServiceImpl<Pedido, Long> implements 
         facturarSiCorresponde(pedido);
     }
 
+    // la factura sale cuando esta entregado y pagado (puede pasar en cualquier orden)
     private void facturarSiCorresponde(Pedido pedido) {
         if (pedido.getEstado() == Estado.ENTREGADO
                 && pedido.getEstadoPago() == EstadoPago.PAGADO
@@ -898,6 +905,7 @@ public class PedidoServiceImpl extends BaseServiceImpl<Pedido, Long> implements 
         }
 
         DetalleMercadoPago registrado = pedido.getDetalleMercadoPago();
+        // si ya esta pagado ignoro otros pagos del mismo pedido (el cliente puede pagar dos veces)
         if (pedido.getEstadoPago() == EstadoPago.PAGADO
                 && registrado != null && registrado.getId_Pago() != null
                 && !registrado.getId_Pago().equals(payment.getId())) {

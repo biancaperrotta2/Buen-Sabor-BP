@@ -35,6 +35,7 @@ public class SecurityFilter extends OncePerRequestFilter {
                 String username = tokenService.getSubject(token);
                 Usuario usuario = usuarioRepository.findByUsuario(username).orElse(null);
 
+                // si la cuenta esta desactivada el token deja de servir
                 if (usuario != null && usuario.estaActivo()) {
                     var authentication = new UsernamePasswordAuthenticationToken(
                             usuario, null, usuario.getAuthorities());

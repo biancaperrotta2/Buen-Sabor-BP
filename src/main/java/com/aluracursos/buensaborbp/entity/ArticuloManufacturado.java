@@ -149,6 +149,7 @@ public class ArticuloManufacturado extends Articulo{
         }
     }
 
+    // un plato no tiene stock propio, se reserva de sus ingredientes. el semielaborado si tiene stock
     public void reservarStock(double cantidad, String articuloPadreNombre) {
         if (Boolean.TRUE.equals(esSemielaborado)) {
             double cantidadBase = convertirACantidadBase(cantidad);
