@@ -35,6 +35,7 @@ public class SucursalServiceImpl extends BaseServiceImpl<Sucursal, Long> impleme
         this.ciudadRepository = ciudadRepository;
     }
 
+    // Método para listar activas
     @Override
     @Transactional(readOnly = true)
     public List<SucursalResponse> listarActivas() {
@@ -48,10 +49,10 @@ public class SucursalServiceImpl extends BaseServiceImpl<Sucursal, Long> impleme
             .orElseThrow(() -> new EntityNotFoundException("Sucursal no encontrada"));
         
         LocalTime ahora = LocalTime.now();
-        // Lógica: Está abierta si la hora actual está entre apertura y cierre
         return ahora.isAfter(s.getHorarioApertura()) && ahora.isBefore(s.getHorarioCierre());
     }
 
+    // Método para crear sucursal
     @Override
     @Transactional
     public SucursalResponse crearSucursal(SucursalRequest request) {
@@ -61,7 +62,6 @@ public class SucursalServiceImpl extends BaseServiceImpl<Sucursal, Long> impleme
         Ciudad ciudad = ciudadRepository.findById(request.domicilio().idCiudad())
             .orElseThrow(() -> new EntityNotFoundException("Localidad no encontrada"));
 
-        // Construcción del Domicilio de la sucursal
         Domicilio domicilio = Domicilio.builder()
             .calle(request.domicilio().calle())
             .numero(request.domicilio().numero())
@@ -83,18 +83,17 @@ public class SucursalServiceImpl extends BaseServiceImpl<Sucursal, Long> impleme
         return sucursalMapper.toResponse(sucursalRepository.save(sucursal));
     }
 
+    // Método para actualizar sucursal
     @Override
     @Transactional
     public SucursalResponse actualizarSucursal(Long id, SucursalRequest request) {
         Sucursal sucursal = sucursalRepository.findById(id)
             .orElseThrow(() -> new EntityNotFoundException("Sucursal no encontrada"));
 
-        // Actualizamos los campos básicos
         sucursal.setNombre(request.nombre());
         sucursal.setHorarioApertura(request.horarioApertura());
         sucursal.setHorarioCierre(request.horarioCierre());
 
-        // Actualizamos el domicilio si es necesario
         Domicilio dom = sucursal.getDomicilio();
         dom.setCalle(request.domicilio().calle());
         dom.setNumero(request.domicilio().numero());
@@ -109,13 +108,13 @@ public class SucursalServiceImpl extends BaseServiceImpl<Sucursal, Long> impleme
         return sucursalMapper.toResponse(sucursalRepository.save(sucursal));
     }
 
+    // Método para eliminar logico
     @Override
     @Transactional
     public void eliminarLogico(Long id) {
         Sucursal sucursal = sucursalRepository.findById(id)
             .orElseThrow(() -> new EntityNotFoundException("Sucursal no encontrada"));
         
-        //solo la desactivamos
         sucursal.setActivo(false);
         sucursalRepository.save(sucursal);
     }

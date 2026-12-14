@@ -8,9 +8,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-// desdeCatalogo() es el arreglo del bug "Creating an INSUMO failed in the backend" (2026-09-21):
-// el catálogo de unidades (tabla UnidadMedida, texto libre) tenía que resolverse contra este
-// enum, que es lo que de verdad controla la conversión de stock. Ver CLAUDE.md.
 class UnidadMedidaEnumTest {
 
     @ParameterizedTest(name = "\"{0}\" -> {1}")

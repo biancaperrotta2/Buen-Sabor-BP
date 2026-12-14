@@ -8,9 +8,6 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-// Una compra a un proveedor con varios insumos (sección "Compras" del panel). Cada renglón es una
-// existencia de insumo común y corriente: suma al stock y actualiza el costo igual que si se la
-// cargara desde la ficha del insumo. La compra solo las agrupa con su fecha y proveedor.
 @Entity
 @Getter
 @Setter

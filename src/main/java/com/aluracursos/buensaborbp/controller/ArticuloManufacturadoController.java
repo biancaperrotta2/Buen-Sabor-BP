@@ -34,9 +34,6 @@ public class ArticuloManufacturadoController {
         return ResponseEntity.ok(articuloManufacturadoService.getAll().getContent());
     }
 
-    // Para la tabla de admin "Productos": búsqueda + paginado + orden reales. Distinto del
-    // /articulo-manufacturado de arriba, que sigue alimentando el catálogo público (menú del
-    // cliente) sin cambios.
     @GetMapping("/admin")
     @PreAuthorize("hasAnyRole('ADMIN','COCINERO')")
     public ResponseEntity<PageResponse<ArticuloManufacturadoBaseResponse>> listarAdmin(
@@ -50,14 +47,12 @@ public class ArticuloManufacturadoController {
         return ResponseEntity.ok(articuloManufacturadoService.getActivos().getContent());
     }
 
-    // Gestor de semielaborados: son insumos internos de otras recetas, no catálogo público.
     @GetMapping("/semielaborados")
     @PreAuthorize("hasAnyRole('ADMIN','COCINERO')")
     public ResponseEntity<List<ArticuloManufacturadoBaseResponse>> listarSemielaborados() {
         return ResponseEntity.ok(articuloManufacturadoService.getSemielaborados().getContent());
     }
 
-    // Tabla "Semielaborados" (historia #21): admin y cocinero.
     @GetMapping("/semielaborados/admin")
     @PreAuthorize("hasAnyRole('ADMIN','COCINERO')")
     public ResponseEntity<PageResponse<SemielaboradoAdminResponse>> listarSemielaboradosAdmin(
@@ -65,9 +60,6 @@ public class ArticuloManufacturadoController {
             @PageableDefault(size = 10) Pageable pageable) {
         return ResponseEntity.ok(articuloManufacturadoService.getSemielaboradosAdmin(busqueda, pageable));
     }
-
-    // --- Existencias (lotes) de un semielaborado: verlas admin y cocinero; cargarlas,
-    // corregirlas, borrarlas o darlas de baja solo el admin (historias #23 y #24). ---
 
     @GetMapping("/{id}/existencias")
     @PreAuthorize("hasAnyRole('ADMIN','COCINERO')")
@@ -107,8 +99,6 @@ public class ArticuloManufacturadoController {
         return ResponseEntity.ok(articuloManufacturadoService.getById(id));
     }
 
-    // Crear y editar: admin y cocinero (el enunciado le da al cocinero el catálogo y los
-    // semielaborados). Eliminar sigue siendo solo del admin.
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMIN','COCINERO')")
     public ResponseEntity<ArticuloManufacturadoFullResponse> crear(@Valid @RequestBody ArticuloManufacturadoRequest request) {
@@ -121,7 +111,6 @@ public class ArticuloManufacturadoController {
         return ResponseEntity.ok(articuloManufacturadoService.update(id, request));
     }
 
-    // Baja lógica desde la tabla de Productos: deja de salir en el menú; no si está en un combo activo.
     @PatchMapping("/{id}/desactivar")
     @PreAuthorize("hasAnyRole('ADMIN','COCINERO')")
     public ResponseEntity<Void> desactivar(@PathVariable Long id) {

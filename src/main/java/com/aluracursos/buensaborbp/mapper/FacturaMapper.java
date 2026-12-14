@@ -31,8 +31,6 @@ public interface FacturaMapper {
     @Mapping(target = "empresa", source = "pedido.sucursal.empresa")
     @Mapping(target = "total", source = "totalVenta")
     @Mapping(target = "metodoPago", source = "formaPago")
-    // La Factura no guarda el desglose (solo totalVenta): envío/descuento vienen del Pedido
-    // asociado, y el subtotal se reconstruye sumando las líneas de detalle.
     @Mapping(target = "envio", source = "pedido.gastosEnvio")
     @Mapping(target = "descuento", source = "pedido.descuento")
     @Mapping(target = "subtotal", expression = "java(sumarDetalles(factura))")

@@ -4,11 +4,10 @@ import java.math.BigDecimal;
 
 public record PromocionBaseResponse(
     Long id,
-    String nombre, // nombrePromocion
-    BigDecimal precioVenta, // precioPromocional
+    String nombre,
+    BigDecimal precioVenta,
     String descripcionDescuento,
     String urlImagen,
     Boolean activo,
-    // false = falta stock de algo que incluye: el menú la muestra "Sin stock".
     Boolean disponible
 ) {}

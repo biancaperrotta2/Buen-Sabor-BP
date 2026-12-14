@@ -24,11 +24,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-// "Mi perfil" del usuario logueado.
-// - Cliente (historia #6): edita nombre, apellido y teléfono; email y contraseña con su diálogo.
-// - Empleado (historias #31 a #33): solo ve nombre y email; cambia teléfono y contraseña.
-// Los cambios de email, teléfono (empleado) y contraseña piden la contraseña actual. La cuenta
-// espejo de Firebase (usada por "¿Olvidaste tu contraseña?") se mantiene con el mismo email y clave.
 @Service
 public class PerfilService {
 
@@ -45,11 +40,13 @@ public class PerfilService {
         this.pedidoRepository = pedidoRepository;
     }
 
+    // Método para obtener perfil
     @Transactional(readOnly = true)
     public PerfilResponse obtener(Long idUsuario) {
         return aResponse(buscar(idUsuario));
     }
 
+    // Método para actualizar datos
     @Transactional
     public PerfilResponse actualizarDatos(Long idUsuario, DatosRequest request) {
         Usuario usuario = buscar(idUsuario);
@@ -62,6 +59,7 @@ public class PerfilService {
         return aResponse(usuarioRepository.save(usuario));
     }
 
+    // Método para cambiar telefono
     @Transactional
     public PerfilResponse cambiarTelefono(Long idUsuario, TelefonoRequest request) {
         Usuario usuario = buscar(idUsuario);
@@ -70,6 +68,7 @@ public class PerfilService {
         return aResponse(usuarioRepository.save(usuario));
     }
 
+    // Método para cambiar email
     @Transactional
     public PerfilResponse cambiarEmail(Long idUsuario, EmailRequest request) {
         Usuario usuario = buscar(idUsuario);
@@ -87,8 +86,6 @@ public class PerfilService {
                 .ifPresent(otro -> {
                     throw new IllegalStateException("Ese email ya está en uso por otra cuenta");
                 });
-        // Primero Firebase: si lo rechaza, no se cambia nada (la recuperación de contraseña
-        // quedaría apuntando a otro email).
         if (usuario.getFirebaseUid() != null) {
             firebase.actualizarEmail(usuario.getFirebaseUid(), nuevo);
         }
@@ -96,6 +93,7 @@ public class PerfilService {
         return aResponse(usuarioRepository.save(usuario));
     }
 
+    // Método para cambiar contrasena
     @Transactional
     public void cambiarContrasena(Long idUsuario, ContrasenaRequest request) {
         Usuario usuario = buscar(idUsuario);
@@ -114,9 +112,7 @@ public class PerfilService {
         }
     }
 
-    // "Eliminar cuenta" (cualquier cuenta menos el administrador): es una baja lógica, igual que
-    // "Desactivar" en Clientes/Empleados. Los pedidos y facturas se conservan y el administrador
-    // puede reactivarla. No se permite con pedidos en curso (cliente) o entregas en camino (repartidor).
+    // Método para eliminar cuenta
     @Transactional
     public void eliminarCuenta(Long idUsuario, EliminarCuentaRequest request) {
         Usuario usuario = (Usuario) Hibernate.unproxy(buscar(idUsuario));
@@ -140,10 +136,6 @@ public class PerfilService {
         usuarioRepository.save(usuario);
     }
 
-    // ---------- auxiliares ----------
-
-    // Vale la contraseña de nuestra base o, para quien la reseteó con Firebase, un idToken de
-    // Firebase del mismo usuario (el frontend lo consigue iniciando sesión ahí con lo que escribió).
     private void verificarContrasena(Usuario usuario, String contrasena, String firebaseIdToken) {
         if (contrasena != null && passwordEncoder.matches(contrasena, usuario.getPassword())) {
             return;
@@ -155,8 +147,6 @@ public class PerfilService {
         throw new ContrasenaIncorrectaException();
     }
 
-    // Una cuenta creada con "Continuar con Google" no tiene contraseña propia (se generó una al
-    // azar) ni cuenta espejo en Firebase: email y contraseña los maneja Google.
     private void exigirCuentaPropia(Usuario usuario) {
         if (esCuentaGoogle(usuario)) {
             throw new IllegalStateException("Tu cuenta ingresa con Google: el email y la contraseña se administran desde Google");

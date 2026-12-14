@@ -54,8 +54,6 @@ public class ArticuloInsumoServiceImpl extends BaseServiceImpl<ArticuloInsumo, L
         this.imagenesArticulo = imagenesArticulo;
     }
 
-    // Para elaborar -> categoría de Insumos; se vende directo -> categoría de Productos (es donde
-    // aparece en el menú). Se chequea con el estado final (categoría y tilde ya aplicados).
     private void validarTipoDeCategoria(ArticuloInsumo insumo) {
         if (insumo.getCategoria() == null) return;
         boolean seVende = Boolean.TRUE.equals(insumo.getEsVendible());
@@ -72,6 +70,7 @@ public class ArticuloInsumoServiceImpl extends BaseServiceImpl<ArticuloInsumo, L
                 .toList();
     }
 
+    // Método para obtener uso
     @Override
     public UsoInsumoResponse obtenerUso(Long id) {
         if (!articuloInsumoRepository.existsById(id)) {
@@ -87,10 +86,6 @@ public class ArticuloInsumoServiceImpl extends BaseServiceImpl<ArticuloInsumo, L
         return new UsoInsumoResponse(recetas, promociones);
     }
 
-    // Una receta guarda solo el número; la unidad la pone el insumo. Si la unidad cambia, sin
-    // esto "250" (gramos) pasaría a leerse como 250 kilos en toda receta que lo use. Se
-    // convierte cada cantidad para que siga representando lo mismo (250 g -> 0,25 kg). Las
-    // promociones usan cantidades enteras (1 botella), que no se pueden convertir: ahí se rechaza.
     private void ajustarRecetasPorCambioDeUnidad(ArticuloInsumo insumo, UnidadMedidaEnum anterior, UnidadMedidaEnum nueva) {
         if (anterior == null || nueva == null || anterior.getFactor() == nueva.getFactor()) {
             return;
@@ -110,17 +105,17 @@ public class ArticuloInsumoServiceImpl extends BaseServiceImpl<ArticuloInsumo, L
         }
     }
 
-    // --- MÉTODOS DE STOCK (Los puentes a tu Entidad) ---
-
+    // Método para reservar stock
     @Override
     public void reservarStock(Long id, double cantidad, String articuloNombre) {
         ArticuloInsumo insumo = articuloInsumoRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("No se encontró el insumo con ID: " + id));
 
-        insumo.reservarStock(cantidad, articuloNombre); // Llama a tu método en la entidad
-        articuloInsumoRepository.save(insumo); // Persiste el cambio en la DB
+        insumo.reservarStock(cantidad, articuloNombre);
+        articuloInsumoRepository.save(insumo);
     }
 
+    // Método para liberar stock
     @Override
     public void liberarStock(Long id, double cantidad) {
         ArticuloInsumo insumo = articuloInsumoRepository.findById(id)
@@ -130,6 +125,7 @@ public class ArticuloInsumoServiceImpl extends BaseServiceImpl<ArticuloInsumo, L
         articuloInsumoRepository.save(insumo);
     }
 
+    // Método para confirmar venta
     @Override
     public void confirmarVenta(Long id, double cantidad) {
         ArticuloInsumo insumo = articuloInsumoRepository.findById(id)
@@ -139,14 +135,14 @@ public class ArticuloInsumoServiceImpl extends BaseServiceImpl<ArticuloInsumo, L
         articuloInsumoRepository.save(insumo);
     }
 
-    // --- MÉTODOS CRUD ESTÁNDAR ---
-
+    // Método para listar insumos
     @Override
     public PageResponse<ArticuloInsumoBaseResponse> getAll(String busqueda, Pageable pageable) {
         String filtro = busqueda != null ? busqueda.trim() : "";
         return PageResponse.de(articuloInsumoRepository.buscar(filtro, pageable), articuloInsumoMapper::toBaseResponse);
     }
 
+    // Método para buscar insumo por id
     @Override
     public ArticuloInsumoFullResponse getById(Long id) {
         ArticuloInsumo entity = articuloInsumoRepository.findById(id)
@@ -154,6 +150,7 @@ public class ArticuloInsumoServiceImpl extends BaseServiceImpl<ArticuloInsumo, L
         return articuloInsumoMapper.toFullResponse(entity);
     }
 
+    // Método para crear articulo insumo
     @Override
     public ArticuloInsumoFullResponse crearArticuloInsumo(ArticuloInsumoRequest request) {
         if (request.categoria() == null || request.categoria().idCategoriaPadre() == null) {
@@ -170,9 +167,6 @@ public class ArticuloInsumoServiceImpl extends BaseServiceImpl<ArticuloInsumo, L
         insumo.setCategoria(categoria);
         validarTipoDeCategoria(insumo);
 
-        // El stock se ingresa (y se muestra) siempre en la unidad de medida elegida (ej.
-        // Gramos), pero se almacena en la unidad base (KG/L/UNIDAD) como el resto de la
-        // cascada de stock espera — ver Articulo.convertirACantidadBase/DesdeCantidadBase.
         insumo.setStockActual(insumo.convertirACantidadBase(request.stockActual()));
         insumo.setStockMinimo(insumo.convertirACantidadBase(request.stockMinimo()));
         insumo.setStockMaximo(insumo.convertirACantidadBase(request.stockMaximo()));
@@ -181,13 +175,12 @@ public class ArticuloInsumoServiceImpl extends BaseServiceImpl<ArticuloInsumo, L
             insumo.calcularPrecioVenta(request.precioVenta());
         }
 
-        // Fotos al final: sincronizar puede borrar archivos de Cloudinary (irreversible), así que
-        // va después de todas las validaciones que pueden rechazar el guardado.
         imagenesArticulo.sincronizar(insumo, request.imagenes());
         insumo.marcarModificado();
         return articuloInsumoMapper.toFullResponse(articuloInsumoRepository.save(insumo));
     }
 
+    // Método para actualizar insumo
     @Override
     public ArticuloInsumoFullResponse update(Long id, ArticuloInsumoRequest request) {
         ArticuloInsumo existing = articuloInsumoRepository.findById(id)
@@ -200,15 +193,11 @@ public class ArticuloInsumoServiceImpl extends BaseServiceImpl<ArticuloInsumo, L
         }
 
         existing.setNombre(request.denominacion());
-        // "¿Es para elaborar?" se puede cambiar al editar: destildado = se vende directo en el menú.
         existing.setEsVendible(!Boolean.TRUE.equals(request.esParaElaborar()));
         validarTipoDeCategoria(existing);
         existing.setPrecioCosto(request.precioCompra());
         existing.setMargen(request.margen());
 
-        // La unidad se resuelve primero: el stock que llega en el request se interpreta en
-        // ESA unidad (la que el admin tiene seleccionada ahora mismo en el formulario), no en
-        // la que el insumo tenía antes.
         if (request.unidadMedida() != null) {
             UnidadMedidaEnum anterior = existing.getUnidadMedidaEnum();
             UnidadMedidaEnum nueva = UnidadMedidaEnum.desdeCatalogo(
@@ -231,6 +220,7 @@ public class ArticuloInsumoServiceImpl extends BaseServiceImpl<ArticuloInsumo, L
         return articuloInsumoMapper.toFullResponse(guardado);
     }
 
+    // Método para eliminar insumo
     @Override
     public void delete(Long id) {
         if (!articuloInsumoRepository.existsById(id)) {

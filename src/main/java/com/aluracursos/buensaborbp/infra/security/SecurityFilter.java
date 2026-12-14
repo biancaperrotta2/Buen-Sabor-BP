@@ -13,6 +13,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
+// Filtro que valida el token en cada request
 @Component
 public class SecurityFilter extends OncePerRequestFilter {
 
@@ -34,15 +35,12 @@ public class SecurityFilter extends OncePerRequestFilter {
                 String username = tokenService.getSubject(token);
                 Usuario usuario = usuarioRepository.findByUsuario(username).orElse(null);
 
-                // Una cuenta desactivada pierde el acceso aunque su token siga vigente.
                 if (usuario != null && usuario.estaActivo()) {
                     var authentication = new UsernamePasswordAuthenticationToken(
                             usuario, null, usuario.getAuthorities());
                     SecurityContextHolder.getContext().setAuthentication(authentication);
                 }
             } catch (RuntimeException ex) {
-                // Token inválido o expirado: se continúa sin autenticar y Spring Security
-                // responde 401/403 según corresponda a la regla de la request.
             }
         }
 

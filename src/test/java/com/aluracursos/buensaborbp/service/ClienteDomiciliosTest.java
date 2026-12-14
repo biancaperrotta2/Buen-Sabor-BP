@@ -31,7 +31,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-// "Mis direcciones" (historia #7): listar solo las activas, editar y borrar (baja lógica) solo las propias.
 @ExtendWith(MockitoExtension.class)
 class ClienteDomiciliosTest {
 

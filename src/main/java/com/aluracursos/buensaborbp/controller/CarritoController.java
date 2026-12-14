@@ -11,8 +11,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-// Autoservicio: siempre opera sobre el carrito del cliente autenticado (nunca recibe un
-// id de cliente en la URL), mismo criterio que ClienteController#/me/domicilios.
 @RestController
 @RequestMapping("/carrito")
 @RequiredArgsConstructor
@@ -44,7 +42,6 @@ public class CarritoController {
         return ResponseEntity.ok(carritoService.eliminarItem(usuario.getId_usuario(), idArticulo));
     }
 
-    // "Cancelar pedido": vacía el carrito sin tocar ningún pedido ya creado.
     @DeleteMapping
     public ResponseEntity<Void> vaciar(@AuthenticationPrincipal Usuario usuario) {
         carritoService.vaciarCarrito(usuario.getId_usuario());

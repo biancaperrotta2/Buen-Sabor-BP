@@ -7,9 +7,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-// A diferencia del secret de JWT, que si falta impide levantar la app, un Mercado Pago sin
-// configurar solo debe romper las funcionalidades de pago (todavía en desarrollo/sin cuenta
-// de test creada) — el resto del backend tiene que seguir funcionando igual.
 @Component
 public class MercadoPagoInitializer {
 

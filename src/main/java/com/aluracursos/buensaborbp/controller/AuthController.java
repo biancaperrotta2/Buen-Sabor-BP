@@ -43,10 +43,6 @@ public class AuthController {
 
     @PostMapping
     public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
-        // El login es por email (de cara afuera), pero Spring Security sigue autenticando
-        // internamente contra Usuario.usuario (ver AutenticacionService/TokenService), así
-        // que acá solo se resuelve uno a partir del otro; no cambia nada más del mecanismo
-        // de JWT ya probado.
         String usuario = usuarioRepository.findByEmail(request.email())
                 .map(Usuario::getUsuario)
                 .orElseThrow(() -> new BadCredentialsException("Usuario o contraseña incorrectos"));
@@ -61,9 +57,6 @@ public class AuthController {
         return ResponseEntity.ok(new LoginResponse(token));
     }
 
-    // El frontend obtiene el idToken con Google Identity Services (botón "Ingresar con
-    // Google") y nos lo manda acá; no pasa por el AuthenticationManager porque no hay
-    // contraseña propia involucrada.
     @PostMapping("/google")
     public ResponseEntity<LoginResponse> loginConGoogle(@Valid @RequestBody GoogleLoginRequest request) {
         Usuario usuario = googleAuthService.autenticar(request.idToken());
@@ -73,9 +66,6 @@ public class AuthController {
         return ResponseEntity.ok(new LoginResponse(token));
     }
 
-    // El frontend obtiene este idToken de Firebase Authentication después de que el
-    // cliente inicia sesión ahí (típicamente el paso siguiente a resetear la contraseña
-    // desde "¿Olvidaste tu contraseña?", que abre la ventana propia de Firebase).
     @PostMapping("/firebase")
     public ResponseEntity<LoginResponse> loginConFirebase(@Valid @RequestBody FirebaseLoginRequest request) {
         Usuario usuario = firebaseLoginService.autenticar(request.idToken());

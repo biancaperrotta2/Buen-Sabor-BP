@@ -23,8 +23,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-// "Editar Empleado" (historia #17): el admin cambia cargo, email y teléfono; no su propio cargo,
-// no a Cliente y no con un email de otra cuenta.
 @ExtendWith(MockitoExtension.class)
 class EmpleadoEdicionTest {
 
@@ -58,7 +56,7 @@ class EmpleadoEdicionTest {
         assertThat(cajero.getRol()).isEqualTo(Rol.COCINERO);
         assertThat(cajero.getEmail()).isEqualTo("nuevo@buensabor.com");
         assertThat(cajero.getTelefono()).isEqualTo("2611112222");
-        verifyNoInteractions(firebase); // no tiene cuenta espejo
+        verifyNoInteractions(firebase);
     }
 
     @Test

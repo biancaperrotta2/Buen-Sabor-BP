@@ -15,10 +15,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-// ArticuloManufacturado tiene dos comportamientos distintos según esSemielaborado (ver el
-// comentario en la entidad): un plato final SIEMPRE cascada a sus componentes (que pueden ser
-// insumos o, a su vez, semielaborados), mientras que un semielaborado ajusta su propio stock
-// igual que un ArticuloInsumo. Estos tests cubren ambos caminos y la mezcla de los dos.
 class ArticuloManufacturadoTest {
 
     private static ArticuloInsumo insumo(String nombre, double precioCosto, UnidadMedidaEnum unidad,
@@ -32,8 +28,6 @@ class ArticuloManufacturadoTest {
                 .build();
     }
 
-    // El stock de un semielaborado sale de sus lotes: se arma con un único lote vigente (vence en
-    // un año) por esa cantidad.
     private static ArticuloManufacturado semielaborado(String nombre, double stockActual) {
         ArticuloManufacturado semi = semielaboradoSinLotes(nombre);
         agregarLote(semi, stockActual, LocalDate.now().plusYears(1));
@@ -90,7 +84,6 @@ class ArticuloManufacturadoTest {
         @Test
         @DisplayName("Plato final: hay si alcanza cada ingrediente, en su unidad")
         void platoFinal_alcanzaONo() {
-            // 300 g por plato de un insumo en kg con 0,5 kg -> alcanza para 1, no para 2.
             ArticuloInsumo queso = insumo("Queso", 1000, UnidadMedidaEnum.GR, 0.5);
             ArticuloManufacturado plato = platoFinalCon(detalle(queso, 300));
 
@@ -112,7 +105,7 @@ class ArticuloManufacturadoTest {
         @DisplayName("Un semielaborado cuenta solo los lotes vigentes")
         void semielaborado_soloLotesVigentes() {
             ArticuloManufacturado masa = semielaboradoSinLotes("Masa");
-            agregarLote(masa, 5, LocalDate.now().minusDays(1)); // vencido
+            agregarLote(masa, 5, LocalDate.now().minusDays(1));
             ArticuloManufacturado plato = platoFinalCon(detalle(masa, 0.25));
 
             assertThat(plato.hayStockPara(1)).isFalse();
@@ -138,7 +131,6 @@ class ArticuloManufacturadoTest {
             combo.getPromocionDetalle().add(PromocionDetalle.builder().articulos(hamburguesa).cantidad(2).articuloPromocion(combo).build());
             combo.getPromocionDetalle().add(PromocionDetalle.builder().articulos(gaseosa).cantidad(2).articuloPromocion(combo).build());
 
-            // Pan alcanza (2 de 10) pero hay 1 sola gaseosa para las 2 del combo.
             assertThat(combo.hayStockPara(1)).isFalse();
             gaseosa.setStockActual(2.0);
             assertThat(combo.hayStockPara(1)).isTrue();
@@ -157,7 +149,6 @@ class ArticuloManufacturadoTest {
 
             plato.calcularPrecioCosto();
 
-            // 0.2 kg * 4000 + (5 gr = 0.005 kg) * 1000 = 800 + 5
             assertThat(plato.getPrecioCosto()).isEqualByComparingTo("805");
         }
 
@@ -217,7 +208,7 @@ class ArticuloManufacturadoTest {
             ArticuloInsumo queso = insumo("Queso", 4000, UnidadMedidaEnum.KG, 10.0);
             ArticuloManufacturado plato = platoFinalCon(detalle(queso, 0.2));
 
-            plato.reservarStock(3, "Pedido #1"); // 3 platos -> 0.6 kg de queso
+            plato.reservarStock(3, "Pedido #1");
 
             assertThat(queso.getStockReservado()).isCloseTo(0.6, within(0.0001));
         }
@@ -228,7 +219,7 @@ class ArticuloManufacturadoTest {
             ArticuloManufacturado masa = semielaborado("Masa de pizza", 10.0);
             ArticuloManufacturado plato = platoFinalCon(detalle(masa, 0.3));
 
-            plato.reservarStock(2, "Pedido #2"); // 2 platos -> 0.6 kg de masa
+            plato.reservarStock(2, "Pedido #2");
 
             assertThat(masa.getStockReservado()).isEqualTo(0.6);
         }
@@ -275,7 +266,7 @@ class ArticuloManufacturadoTest {
             queso.setStockReservado(1.0);
             ArticuloManufacturado plato = platoFinalCon(detalle(queso, 0.2));
 
-            plato.liberarStock(3); // libera 0.6 kg
+            plato.liberarStock(3);
 
             assertThat(queso.getStockReservado()).isCloseTo(0.4, within(0.0001));
         }
@@ -302,7 +293,7 @@ class ArticuloManufacturadoTest {
             queso.setStockReservado(1.0);
             ArticuloManufacturado plato = platoFinalCon(detalle(queso, 0.2));
 
-            plato.confirmarStock(3); // confirma 0.6 kg
+            plato.confirmarStock(3);
 
             assertThat(queso.getStockActual()).isCloseTo(9.4, within(0.0001));
             assertThat(queso.getStockReservado()).isCloseTo(0.4, within(0.0001));
@@ -332,8 +323,6 @@ class ArticuloManufacturadoTest {
         }
     }
 
-    // Lotes (existencias): el stock es la suma de los vigentes y los pedidos consumen primero el
-    // que vence antes.
     @Nested
     @DisplayName("lotes de semielaborado")
     class Lotes {

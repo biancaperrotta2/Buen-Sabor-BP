@@ -11,15 +11,13 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.Map;
 
-// Consultas de pagos a la API de Mercado Pago. Separado del servicio para que la lógica que
-// decide qué hacer con un pago (PedidoServiceImpl) se pueda testear sin llamar a MP.
+// Implementación con Mercado Pago
 @Component
 public class MercadoPagoPagos {
 
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(MercadoPagoPagos.class);
 
-    // Lanza PagoInexistenteException si MP responde que ese pago no existe (404), para que el
-    // webhook pueda distinguirlo de una falla de MP (que sí conviene que MP reintente).
+    // Método para obtener pago
     public Payment obtener(Long paymentId) {
         try {
             return new PaymentClient().get(paymentId);
@@ -34,8 +32,7 @@ public class MercadoPagoPagos {
         }
     }
 
-    // Reintegro total del pago. Si MP no lo acepta, se corta con el error para que el pedido
-    // no quede cancelado como si se hubiera devuelto la plata.
+    // Método para reintegrar pago
     public void reintegrar(Long paymentId) {
         try {
             new PaymentRefundClient().refund(paymentId);
@@ -48,11 +45,8 @@ public class MercadoPagoPagos {
         }
     }
 
-    // Todos los pagos que MP tiene para un pedido (la preferencia guarda el id del pedido como
-    // external_reference). Lista vacía si el cliente todavía no pagó.
+    // Método para buscar por pedido
     public List<Payment> buscarPorPedido(Long pedidoId) {
-        // limit/offset explícitos: el SDK 3.7 arma la URL con todos los parámetros y si quedan en
-        // null tira NullPointerException al formatearla.
         MPSearchRequest busqueda = MPSearchRequest.builder()
                 .limit(30)
                 .offset(0)
@@ -61,8 +55,6 @@ public class MercadoPagoPagos {
         try {
             List<Payment> resultados = new PaymentClient().search(busqueda).getResults();
             if (resultados == null) return List.of();
-            // No confiar solo en el filtro de MP: se comprobó que puede devolver pagos de otros
-            // pedidos, y tomar un aprobado ajeno marcaría como pagado un pedido que no lo está.
             List<Payment> delPedido = resultados.stream()
                     .filter(p -> pedidoId.toString().equals(p.getExternalReference()))
                     .toList();

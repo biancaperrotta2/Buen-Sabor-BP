@@ -36,12 +36,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.*;
 
-// Es el service más grande de los tres (ver CLAUDE.md, "Automated tests"): valida categoría,
-// arma la receta (`construirDetalles`, componente debe ser insumo o semielaborado, nunca un
-// plato final ni una promoción), decide los campos de stock según esSemielaborado
-// (`aplicarConfiguracionStock`) y sincroniza fotos contra Cloudinary (`sincronizarImagenes`,
-// mismo patrón duplicado en PromocionServiceImpl). Los tres métodos de arriba son privados:
-// se ejercitan acá a través de crearManufacturado/update, que es como se usan en producción.
 @ExtendWith(MockitoExtension.class)
 class ArticuloManufacturadoServiceImplTest {
 
@@ -65,8 +59,6 @@ class ArticuloManufacturadoServiceImplTest {
                 .thenAnswer(inv -> mapearComoLoHaceElMapperReal(inv.getArgument(0)));
     }
 
-    // Replica ArticuloManufacturadoMapper#toEntity: ignora imagenes/detalles (el service los
-    // arma aparte), el resto se auto-mapea por nombre salvo nombre<-denominacion.
     private static ArticuloManufacturado mapearComoLoHaceElMapperReal(ArticuloManufacturadoRequest r) {
         return ArticuloManufacturado.builder()
                 .nombre(r.denominacion())
@@ -132,7 +124,7 @@ class ArticuloManufacturadoServiceImplTest {
         @Test
         @DisplayName("True cuando todos los componentes (insumo y semielaborado) alcanzan")
         void todosAlcanzan_esTrue() {
-            ArticuloInsumo queso = insumoConCosto(4000, 10.0); // KG
+            ArticuloInsumo queso = insumoConCosto(4000, 10.0);
             ArticuloManufacturado masa = semielaboradoConStock(10.0);
             ArticuloManufacturadoDetalle dQueso = ArticuloManufacturadoDetalle.builder().componente(queso).cantidad(0.2).build();
             ArticuloManufacturadoDetalle dMasa = ArticuloManufacturadoDetalle.builder().componente(masa).cantidad(0.3).build();
@@ -145,7 +137,7 @@ class ArticuloManufacturadoServiceImplTest {
         @Test
         @DisplayName("False cuando un componente insumo no alcanza")
         void insumoInsuficiente_esFalse() {
-            ArticuloInsumo queso = insumoConCosto(4000, 0.1); // casi sin stock
+            ArticuloInsumo queso = insumoConCosto(4000, 0.1);
             ArticuloManufacturadoDetalle dQueso = ArticuloManufacturadoDetalle.builder().componente(queso).cantidad(0.2).build();
             ArticuloManufacturado plato = platoFinal("Pizza", dQueso);
             when(manufacturadoRepository.findById(1L)).thenReturn(Optional.of(plato));
@@ -220,7 +212,7 @@ class ArticuloManufacturadoServiceImplTest {
             verify(manufacturadoRepository).save(captor.capture());
             ArticuloManufacturado guardado = captor.getValue();
             assertThat(guardado.getArticuloManufacturadoDetalles()).hasSize(1);
-            assertThat(guardado.getPrecioCosto()).isEqualByComparingTo("800"); // 0.2 kg * 4000
+            assertThat(guardado.getPrecioCosto()).isEqualByComparingTo("800");
             assertThat(guardado.getUnidadMedidaEnum()).isEqualTo(UnidadMedidaEnum.UNIDAD);
             assertThat(guardado.getPrecioVenta()).isEqualByComparingTo("5000");
             assertThat(guardado.getEsVendible()).isTrue();
@@ -282,7 +274,6 @@ class ArticuloManufacturadoServiceImplTest {
             verify(manufacturadoRepository).save(captor.capture());
             ArticuloManufacturado guardado = captor.getValue();
             assertThat(guardado.getEsVendible()).isFalse();
-            // El stockActual del request se ignora: el stock de un semielaborado es la suma de sus lotes.
             assertThat(guardado.getStockActual()).isEqualTo(0.0);
             assertThat(guardado.getPrecioVenta()).isEqualByComparingTo("0");
             assertThat(guardado.getStockMinimo()).isEqualTo(1.0);

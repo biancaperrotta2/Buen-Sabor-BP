@@ -20,8 +20,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
-// El costo guardado de un producto tiene que seguir al de sus ingredientes; si no, queda con el
-// valor del día en que se guardó (ej. Hamburguesa Cheese quedó en $2.300.500 en vez de ~$2.800).
 @ExtendWith(MockitoExtension.class)
 class RecalculoCostoProductosTest {
 
@@ -67,7 +65,7 @@ class RecalculoCostoProductosTest {
 
         recalculo.recalcularProductosQueUsan(17L);
 
-        assertThat(hamburguesa.getPrecioCosto()).isEqualByComparingTo("2000"); // 0,25 kg x 8000
+        assertThat(hamburguesa.getPrecioCosto()).isEqualByComparingTo("2000");
         verify(manufacturadoRepository).save(hamburguesa);
     }
 
@@ -96,8 +94,8 @@ class RecalculoCostoProductosTest {
 
         recalculo.recalcularProductosQueUsan(17L);
 
-        assertThat(relleno.getPrecioCosto()).isEqualByComparingTo("8000");  // 1 kg x 8000
-        assertThat(empanada.getPrecioCosto()).isEqualByComparingTo("4000"); // 0,5 kg x 8000
+        assertThat(relleno.getPrecioCosto()).isEqualByComparingTo("8000");
+        assertThat(empanada.getPrecioCosto()).isEqualByComparingTo("4000");
         verify(manufacturadoRepository).save(empanada);
     }
 

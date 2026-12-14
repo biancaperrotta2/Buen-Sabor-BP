@@ -11,9 +11,6 @@ import java.util.ArrayList;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-// Promocion es la funcionalidad agregada el 2026-09-23 (ver "Promociones: full admin CRUD" en
-// CLAUDE.md) — nadie había podido ejercitar este cálculo antes porque no existía ningún
-// controlador que llamara a crearPromocion. Acá se prueba la lógica de precio en aislamiento.
 class PromocionTest {
 
     private static ArticuloInsumo insumo(String nombre, double precioVenta, double precioCosto) {
@@ -135,12 +132,9 @@ class PromocionTest {
         }
     }
 
-    // Stock: cada componente recibe la cantidad escrita en la promo y la convierte él mismo.
-    // Antes la promo convertía y el insumo volvía a convertir (500 g se reservaban como 0,0005 kg).
     @Nested
     class Stock {
         private ArticuloInsumo cheddarEnGramos() {
-            // Stock guardado en kg: 2 kg disponibles.
             return ArticuloInsumo.builder().nombre("Cheddar").unidadMedidaEnum(UnidadMedidaEnum.GR)
                     .precioVenta(BigDecimal.ONE).precioCosto(BigDecimal.valueOf(15000))
                     .stockActual(2.0).stockMinimo(0.5).stockMaximo(5.0).stockReservado(0.0).build();

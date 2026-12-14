@@ -216,8 +216,6 @@ public class ReporteServiceImpl implements ReporteService {
                 .toList();
     }
 
-    // Hora en que entró el pedido: el primer cambio de estado del historial (los pedidos
-    // anteriores al historial no la tienen).
     private static java.time.LocalTime horaDeAlta(Pedido p) {
         return p.getHistorial().stream()
                 .map(com.aluracursos.buensaborbp.entity.HistorialEstadoPedido::getFecha)

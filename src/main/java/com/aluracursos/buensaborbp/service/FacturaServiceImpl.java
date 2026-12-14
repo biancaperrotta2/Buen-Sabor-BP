@@ -34,6 +34,7 @@ public class FacturaServiceImpl extends BaseServiceImpl<Factura, Long> implement
         this.facturaMapper = facturaMapper;
     }
 
+    // Método para mostrar todas las facturas
     @Override
     @Transactional(readOnly = true)
     public PageResponse<FacturaBaseResponse> mostrarTodasLasFacturas(String busqueda, Pageable pageable) {
@@ -41,6 +42,7 @@ public class FacturaServiceImpl extends BaseServiceImpl<Factura, Long> implement
         return PageResponse.de(facturaRepository.buscar(filtro, pageable), facturaMapper::toBaseResponse);
     }
 
+    // Método para buscar detalle factura
     @Override
     @Transactional(readOnly = true)
     public FacturaFullResponse buscarDetalleFactura(Long id) {
@@ -49,6 +51,7 @@ public class FacturaServiceImpl extends BaseServiceImpl<Factura, Long> implement
         return facturaMapper.toFullResponse(factura);
     }
 
+    // Método para buscar por pedido id
     @Override
     @Transactional(readOnly = true)
     public FacturaFullResponse buscarPorPedidoId(Long pedidoId) {
@@ -57,6 +60,7 @@ public class FacturaServiceImpl extends BaseServiceImpl<Factura, Long> implement
         return facturaMapper.toFullResponse(factura);
     }
 
+    // Método para generar factura desde pedido
     @Override
     @Transactional
     public FacturaFullResponse generarFacturaDesdePedido(Long pedidoId) {
@@ -67,7 +71,6 @@ public class FacturaServiceImpl extends BaseServiceImpl<Factura, Long> implement
             throw new IllegalStateException("El pedido ya tiene una factura generada.");
         }
 
-        // Construcción de la Factura
         Factura factura = Factura.builder()
             .fechaFacturacion(LocalDate.now())
             .pedido(pedido)
@@ -89,10 +92,6 @@ public class FacturaServiceImpl extends BaseServiceImpl<Factura, Long> implement
         });
 
         Factura facturaGuardada = facturaRepository.save(factura);
-        // Pedido.factura es el otro lado de esta relación (columna factura_id, en la
-        // tabla pedido): sin setearlo, el pedido nunca queda enterado de su propia
-        // factura y cualquier consulta que lo recorra desde ahí (p. ej. el idFactura
-        // que ve el cliente en "Mis pedidos") lo ve como null aunque la factura exista.
         pedido.setFactura(facturaGuardada);
         pedidoRepository.save(pedido);
 

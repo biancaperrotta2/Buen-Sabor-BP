@@ -10,8 +10,6 @@ import java.util.Map;
 @Configuration
 public class CloudinaryConfig {
 
-    // Sin default fallaría el arranque de quien no tenga las claves; así solo falla la subida
-    // de fotos (con un 502 claro), igual que Mercado Pago con sus claves.
     @Bean
     public Cloudinary cloudinary(
             @Value("${cloudinary.cloud_name:}") String cloudName,

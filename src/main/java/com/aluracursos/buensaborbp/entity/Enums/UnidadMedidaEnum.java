@@ -4,7 +4,7 @@ import java.text.Normalizer;
 import java.util.List;
 
 public enum UnidadMedidaEnum {
-    GR(0.001, "Gramos", "gr", List.of("gramo", "gramos", "gr", "g", "gra")), // 1000 gramos = 1kg
+    GR(0.001, "Gramos", "gr", List.of("gramo", "gramos", "gr", "g", "gra")),
     KG(1.0, "Kilos", "kg", List.of("kilo", "kilos", "kilogramo", "kilogramos", "kg", "kil")),
     ML(0.001, "Mililitros", "ml", List.of("mililitro", "mililitros", "ml", "mil")),
     L(1.0, "Litros", "lt", List.of("litro", "litros", "l", "lt", "lit")),
@@ -34,8 +34,6 @@ public enum UnidadMedidaEnum {
         return abreviatura;
     }
 
-    // El catálogo de unidades que ve el admin (tabla unidad_medida) es texto libre; el stock
-    // en cambio se convierte con este enum. Se resuelve por nombre y, si no coincide, por abreviatura.
     public static UnidadMedidaEnum desdeCatalogo(String denominacion, String abreviatura) {
         UnidadMedidaEnum porNombre = buscar(denominacion);
         if (porNombre != null) return porNombre;

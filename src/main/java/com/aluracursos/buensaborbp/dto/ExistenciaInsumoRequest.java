@@ -6,9 +6,6 @@ import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-// Alta o corrección de una compra de insumo (figura 67). fechaCompra es opcional (por defecto
-// hoy); cantidad en la unidad que el insumo tiene elegida (ej. gr) y costoUnitario por unidad
-// base (ej. $ por kg), igual que el precio de costo del insumo.
 public record ExistenciaInsumoRequest(
         LocalDate fechaCompra,
 

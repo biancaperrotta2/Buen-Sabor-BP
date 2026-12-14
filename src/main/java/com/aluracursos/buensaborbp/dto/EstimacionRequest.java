@@ -8,7 +8,6 @@ import jakarta.validation.constraints.NotNull;
 
 import java.util.List;
 
-// Lo que hay en el carrito (vive en el navegador hasta confirmar) para estimar la hora.
 public record EstimacionRequest(
     @NotNull TipoEnvio tipoEnvio,
     @NotEmpty @Valid List<Item> items

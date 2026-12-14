@@ -37,6 +37,7 @@ public class EmpleadoServiceImpl extends BaseServiceImpl<Empleado, Long> impleme
         this.firebase = firebase;
     }
 
+    // Método para buscar empleado id
     @Override
     @Transactional(readOnly = true)
     public EmpleadoBaseResponse buscarEmpleadoID(Long id) {
@@ -44,6 +45,7 @@ public class EmpleadoServiceImpl extends BaseServiceImpl<Empleado, Long> impleme
         return empleadoMapper.toBaseResponse(empleado);
     }
 
+    // Método para mostrar empleados
     @Override
     @Transactional(readOnly = true)
     public PageResponse<EmpleadoBaseResponse> mostrarEmpleados(String busqueda, Pageable pageable) {
@@ -51,6 +53,7 @@ public class EmpleadoServiceImpl extends BaseServiceImpl<Empleado, Long> impleme
         return PageResponse.de(empleadoRepository.buscar(filtro, pageable), empleadoMapper::toBaseResponse);
     }
     
+    // Método para crear empleado
     @Override
     @Transactional
     public EmpleadoFullResponse crearEmpleado(EmpleadoRequest request) {
@@ -63,6 +66,7 @@ public class EmpleadoServiceImpl extends BaseServiceImpl<Empleado, Long> impleme
     }
     
     
+    // Método para actualizar empleado
     @Override
     @Transactional
     public EmpleadoFullResponse actualizarEmpleado(Long id, EmpleadoEdicionRequest request, Long idActual) {
@@ -70,8 +74,6 @@ public class EmpleadoServiceImpl extends BaseServiceImpl<Empleado, Long> impleme
         if (request.rol() == Rol.CLIENTE) {
             throw new IllegalArgumentException("Un empleado no puede tener el cargo Cliente");
         }
-        // Si el admin se cambiara su propio cargo perdería el acceso a esta pantalla (y quizás no
-        // quede ningún otro admin para devolvérselo).
         if (id.equals(idActual) && request.rol() != empleado.getRol()) {
             throw new IllegalArgumentException("No podés cambiar tu propio cargo");
         }
@@ -81,7 +83,6 @@ public class EmpleadoServiceImpl extends BaseServiceImpl<Empleado, Long> impleme
                 .ifPresent(otro -> {
                     throw new IllegalStateException("Ese email ya está en uso por otra cuenta");
                 });
-        // Si tuviera cuenta espejo en Firebase, se mantiene con el mismo email (si la rechaza, no se cambia nada).
         if (!email.equalsIgnoreCase(empleado.getEmail()) && empleado.getFirebaseUid() != null) {
             firebase.actualizarEmail(empleado.getFirebaseUid(), email);
         }
@@ -92,6 +93,7 @@ public class EmpleadoServiceImpl extends BaseServiceImpl<Empleado, Long> impleme
     }
     
     
+    // Método para desactivar empleado
     @Override
     @Transactional
     public void desactivarEmpleado(Long id) {

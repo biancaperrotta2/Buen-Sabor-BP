@@ -19,12 +19,14 @@ public class UsuarioServiceImpl implements UsuarioService {
         this.passwordEncoder = passwordEncoder;
     }
 
+    // Método para listar usuarios
     @Override
     @Transactional(readOnly = true)
     public List<Usuario> listarTodos() {
         return usuarioRepository.findAll();
     }
 
+    // Método para buscar usuario por id
     @Override
     @Transactional(readOnly = true)
     public Usuario buscarPorId(Long id) {
@@ -32,6 +34,7 @@ public class UsuarioServiceImpl implements UsuarioService {
             .orElseThrow(() -> new EntityNotFoundException("Usuario no encontrado con ID: " + id));
     }
 
+    // Método para guardar usuario
     @Override
     @Transactional
     public Usuario guardar(Usuario usuario) {
@@ -39,12 +42,12 @@ public class UsuarioServiceImpl implements UsuarioService {
         return usuarioRepository.save(usuario);
     }
 
+    // Método para actualizar usuario
     @Override
     @Transactional
     public Usuario actualizar(Long id, Usuario datosActualizados) {
         Usuario usuarioExistente = buscarPorId(id);
 
-        // Actualizamos los campos individuales básicos
         usuarioExistente.setNombre(datosActualizados.getNombre());
         usuarioExistente.setApellido(datosActualizados.getApellido());
         usuarioExistente.setUsuario(datosActualizados.getUsuario());
@@ -52,12 +55,10 @@ public class UsuarioServiceImpl implements UsuarioService {
         usuarioExistente.setTelefono(datosActualizados.getTelefono());
         usuarioExistente.setRol(datosActualizados.getRol());
         
-        // Si el password cambia, se actualiza y se encripta
         if (datosActualizados.getPassword() != null && !datosActualizados.getPassword().isBlank()) {
             usuarioExistente.setPassword(passwordEncoder.encode(datosActualizados.getPassword()));
         }
 
-        // Manejo de las imágenes de usuario (limpieza y sincronización)
         usuarioExistente.getImagenes().clear();
         if (datosActualizados.getImagenes() != null) {
             datosActualizados.getImagenes().forEach(img -> {
@@ -69,6 +70,7 @@ public class UsuarioServiceImpl implements UsuarioService {
         return usuarioRepository.save(usuarioExistente);
     }
 
+    // Método para eliminar usuario
     @Override
     @Transactional
     public void eliminar(Long id) {
@@ -76,6 +78,7 @@ public class UsuarioServiceImpl implements UsuarioService {
         usuarioRepository.delete(usuario);
     }
 
+    // Método para buscar por usuario
     @Override
     @Transactional(readOnly = true)
     public Usuario buscarPorUsuario(String username) {

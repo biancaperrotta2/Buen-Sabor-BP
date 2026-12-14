@@ -23,8 +23,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-// Compras de insumo (registro simple): suman/ajustan/descuentan stock actual sin bajar de lo
-// reservado, y el precio de costo pasa a ser el de la compra más reciente.
 @ExtendWith(MockitoExtension.class)
 class ExistenciaInsumoServiceTest {
 
@@ -39,7 +37,6 @@ class ExistenciaInsumoServiceTest {
     @BeforeEach
     void setUp() {
         service = new ExistenciaInsumoService(insumoRepository, existenciaRepository, recalculoCostoProductos);
-        // Harina en Gramos: stock guardado en kg. 2 kg, $1000 el kg, sin margen (precio manual $5).
         harina = ArticuloInsumo.builder().id(5L).nombre("Harina 000").unidadMedidaEnum(UnidadMedidaEnum.GR)
                 .precioVenta(BigDecimal.valueOf(5)).precioCosto(BigDecimal.valueOf(1000))
                 .stockActual(2.0).stockMinimo(1.0).stockMaximo(20.0).stockReservado(0.0).build();
@@ -85,7 +82,7 @@ class ExistenciaInsumoServiceTest {
         service.crear(5L, new ExistenciaInsumoRequest(null, 1000.0, BigDecimal.valueOf(1200), hoy.plusDays(30)));
 
         assertThat(harina.getPrecioCosto()).isEqualByComparingTo("1200");
-        assertThat(harina.getPrecioVenta()).isEqualByComparingTo("5"); // sin margen: queda el manual
+        assertThat(harina.getPrecioVenta()).isEqualByComparingTo("5");
         verify(recalculoCostoProductos).recalcularProductosQueUsan(5L);
     }
 

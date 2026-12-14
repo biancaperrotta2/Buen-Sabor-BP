@@ -41,22 +41,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-// Arma la misma factura en dos formatos, a partir de los mismos datos (FacturaFullResponse):
-// HTML para la previsualización en pantalla (Diálogo Factura, historia #14, figura 43) y PDF
-// (con OpenPDF) para descargar. Mismo contenido en los dos: fecha, número, datos del cliente,
-// recuadro de la empresa, detalle, montos y "Gracias por tu compra". Ninguno consulta la base.
 @Component
 public class FacturaDocumentRenderer {
 
-    // La factura guarda solo el día (Factura.fechaFacturacion es LocalDate).
     private static final DateTimeFormatter FORMATO_FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final Locale ES_AR = Locale.forLanguageTag("es-AR");
     private static final String MENSAJE_FINAL =
             "Gracias por elegir El Buen Sabor. Ante cualquier consulta sobre esta compra, comunicate con nosotros "
                     + "indicando el número de factura.";
 
-    // Datos de contacto del local: no están en la base, son configurables (los valores por
-    // defecto son los mismos de ejemplo que muestra la página de inicio).
     @Value("${empresa.telefono:+54 261 555-0123}")
     private String telefonoEmpresa = "+54 261 555-0123";
     @Value("${empresa.email:contacto@elbuensabor.com.ar}")
@@ -64,6 +57,7 @@ public class FacturaDocumentRenderer {
     @Value("${empresa.web:www.elbuensabor.com.ar}")
     private String webEmpresa = "www.elbuensabor.com.ar";
 
+    // Método para renderizar HTML
     public String renderizarHtml(FacturaFullResponse factura) {
         StringBuilder filas = new StringBuilder();
         for (DetalleFacturaResponse detalle : factura.detallesFactura()) {
@@ -167,8 +161,6 @@ public class FacturaDocumentRenderer {
             );
     }
 
-    // Sello de la marca (hamburguesa en carbón sobre círculo mostaza), el mismo dibujo que el logo SVG
-    // del frontend. Se dibuja con Java2D porque OpenPDF no lee SVG; coordenadas del viewBox 0 0 64 64.
     private static Image selloParaPdf() {
         int escala = 4;
         BufferedImage imagen = new BufferedImage(64 * escala, 64 * escala, BufferedImage.TYPE_INT_ARGB);
@@ -203,6 +195,7 @@ public class FacturaDocumentRenderer {
         }
     }
 
+    // Método para renderizar PDF
     public byte[] renderizarPdf(FacturaFullResponse factura) {
         Document document = new Document(PageSize.A4, 40, 40, 40, 40);
         ByteArrayOutputStream salida = new ByteArrayOutputStream();
@@ -222,7 +215,6 @@ public class FacturaDocumentRenderer {
             document.add(new Paragraph(factura.fecha() != null ? factura.fecha().format(FORMATO_FECHA) : "", gris));
             document.add(Chunk.NEWLINE);
 
-            // Encabezado: datos del cliente a la izquierda, recuadro de la empresa a la derecha.
             PdfPTable encabezado = new PdfPTable(2);
             encabezado.setWidthPercentage(100);
             encabezado.setWidths(new float[]{1.1f, 1f});
@@ -300,7 +292,6 @@ public class FacturaDocumentRenderer {
         return salida.toByteArray();
     }
 
-    // Nombre, dirección de entrega, teléfono y email del cliente (los que existan).
     private List<String> lineasCliente(FacturaFullResponse factura) {
         List<String> lineas = new ArrayList<>();
         ClienteBaseResponse cliente = factura.cliente();
@@ -319,7 +310,6 @@ public class FacturaDocumentRenderer {
         return lineas;
     }
 
-    // Nombre (primera línea), CUIT, dirección del local y contacto.
     private List<String> lineasEmpresa(FacturaFullResponse factura) {
         EmpresaResponse empresa = factura.empresa();
         List<String> lineas = new ArrayList<>();
@@ -387,7 +377,6 @@ public class FacturaDocumentRenderer {
         return descuento != null && descuento.compareTo(BigDecimal.ZERO) > 0 ? "-" + formatoMoneda(descuento) : formatoMoneda(BigDecimal.ZERO);
     }
 
-    // Formato argentino: $ 15.000,00
     String formatoMoneda(BigDecimal valor) {
         NumberFormat formato = NumberFormat.getNumberInstance(ES_AR);
         formato.setMinimumFractionDigits(2);

@@ -7,7 +7,7 @@ import java.util.List;
 public record CategoriaFullResponse(
     Long id,
     String nombre,
-    CategoriaBaseResponse categoriaPadre, // null si es categoria padre
+    CategoriaBaseResponse categoriaPadre,
     List<CategoriaBaseResponse> subcategorias,
     TipoCategoria tipo,
     Boolean publico,

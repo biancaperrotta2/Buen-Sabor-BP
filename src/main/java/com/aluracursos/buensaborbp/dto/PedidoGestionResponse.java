@@ -11,9 +11,6 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 
-// Todo lo que muestra el diálogo de una orden en Órdenes y Cocina (figuras 33 a 38): pestañas
-// Detalles (cliente, envío, historial de estados, pago) y Productos (aclaraciones, ítems), más
-// los estados a los que el usuario que lo pide puede pasarla.
 public record PedidoGestionResponse(
     Long id,
     LocalDate fechaPedido,
@@ -25,10 +22,7 @@ public record PedidoGestionResponse(
     BigDecimal total,
     BigDecimal gastosEnvio,
     BigDecimal descuento,
-    // Dirección completa para el mapa ("Calle 123, Ciudad"); null si es retiro en el local.
     String direccionEnvio,
-    // Punto que el cliente marcó en el mapa al cargar la dirección; null en pedidos anteriores
-    // al 2026-11-29 o si es retiro (el mapa usa entonces la dirección escrita).
     Double latitudEntrega,
     Double longitudEntrega,
     Cliente cliente,
@@ -48,6 +42,5 @@ public record PedidoGestionResponse(
 
     public record CambioEstado(Estado estado, LocalDateTime fecha, String usuario) {}
 
-    // transaccion: id del pago en Mercado Pago o de la orden cripto; null si es efectivo.
     public record Pago(String transaccion, String metodo, BigDecimal monto, LocalDateTime fecha) {}
 }

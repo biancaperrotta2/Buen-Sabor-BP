@@ -8,17 +8,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-// Crea, para cada Cliente que se registra con email/contraseña, un usuario espejo en
-// Firebase Authentication con la misma contraseña. Es lo que permite que exista una
-// cuenta ahí para cuando el cliente use "¿Olvidaste tu contraseña?" (Firebase no puede
-// mandar un mail de reseteo a un usuario que no tiene registrado).
 @Service
 public class FirebaseUserMirrorService {
 
     private static final Logger log = LoggerFactory.getLogger(FirebaseUserMirrorService.class);
 
-    // Si falla (ej. el email ya existe en Firebase por otra causa), no debe romper el
-    // registro local: la cuenta espejo se puede reintentar/crear después si hace falta.
     public String crearEspejo(String email, String password, String nombreCompleto) {
         if (!FirebaseConfig.disponible()) {
             log.info("Firebase desactivado: {} se registra sin cuenta espejo", email);
@@ -39,8 +33,6 @@ public class FirebaseUserMirrorService {
         }
     }
 
-    // Cambio de email desde "Mi perfil": si Firebase no lo acepta, el cambio NO se hace (si no,
-    // "¿Olvidaste tu contraseña?" mandaría el mail a la dirección vieja).
     public void actualizarEmail(String uid, String nuevoEmail) {
         if (!FirebaseConfig.disponible()) {
             log.warn("Firebase desactivado: no se actualiza el email espejo del uid {}", uid);
@@ -58,8 +50,6 @@ public class FirebaseUserMirrorService {
         }
     }
 
-    // Cambio de contraseña desde "Mi perfil": mantiene la cuenta espejo con la misma clave. Si
-    // falla no frena el cambio (la contraseña real es la de nuestra base); queda en el log.
     public void actualizarContrasena(String uid, String nuevaContrasena) {
         if (!FirebaseConfig.disponible()) {
             log.warn("Firebase desactivado: no se actualiza la contraseña espejo del uid {}", uid);
@@ -72,9 +62,6 @@ public class FirebaseUserMirrorService {
         }
     }
 
-    // Para quien reseteó la contraseña con Firebase (la de nuestra base quedó vieja): el frontend
-    // inicia sesión en Firebase con la contraseña que escribió y manda el idToken como prueba.
-    // Devuelve el uid si el token es válido, o null si no lo es.
     public String uidDeToken(String idToken) {
         if (!FirebaseConfig.disponible()) {
             return null;

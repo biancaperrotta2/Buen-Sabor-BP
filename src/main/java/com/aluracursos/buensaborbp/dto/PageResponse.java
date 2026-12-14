@@ -5,9 +5,6 @@ import org.springframework.data.domain.Page;
 import java.util.List;
 import java.util.function.Function;
 
-// Envoltorio genérico para toda tabla de admin con búsqueda + paginado + orden real de
-// backend (Spring Pageable). "pagina" es 0-based, igual que Spring Data, para no tener que
-// traducir índices entre el front y el back.
 public record PageResponse<T>(
     List<T> contenido,
     int pagina,

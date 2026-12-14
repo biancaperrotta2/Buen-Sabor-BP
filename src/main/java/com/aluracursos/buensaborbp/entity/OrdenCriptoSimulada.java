@@ -9,8 +9,6 @@ import lombok.NoArgsConstructor;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-// Orden de la pasarela cripto simulada (cripto.proveedor=simulado). Hace las veces de lo que
-// guardaría CoinGate de su lado: no mueve dinero, solo permite recorrer el circuito de pago.
 @Entity
 @Data
 @AllArgsConstructor
@@ -27,7 +25,6 @@ public class OrdenCriptoSimulada {
     @Column(nullable = false)
     private BigDecimal montoUsd;
 
-    // Mismos nombres que CoinGate: new, paid, expired, canceled.
     @Column(nullable = false, length = 30)
     private String estado;
 
@@ -37,7 +34,6 @@ public class OrdenCriptoSimulada {
     private String successUrl;
     private String cancelUrl;
 
-    // Moneda que el cliente eligió al simular el pago (BTC, ETH, USDT, USDC); solo informativa.
     @Column(length = 10)
     private String moneda;
 

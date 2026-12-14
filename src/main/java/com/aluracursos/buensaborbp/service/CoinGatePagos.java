@@ -17,9 +17,7 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-// Llamadas a la API de CoinGate (pago con criptomonedas). Separado del servicio, igual que
-// MercadoPagoPagos, para que la lógica de qué hacer con un pago se pueda testear sin llamar a
-// CoinGate. No hay SDK oficial para Java: se usa la API REST v2 directamente.
+// Implementación con CoinGate
 @Component
 @ConditionalOnProperty(name = "cripto.proveedor", havingValue = "coingate")
 public class CoinGatePagos implements PasarelaCripto {
@@ -39,11 +37,11 @@ public class CoinGatePagos implements PasarelaCripto {
         this.objectMapper = objectMapper;
     }
 
-    // El sandbox (sandbox.coingate.com) es una cuenta y un token aparte del de producción.
     private String baseUrl() {
         return sandbox ? "https://api-sandbox.coingate.com/api/v2" : "https://api.coingate.com/api/v2";
     }
 
+    // Método para crear orden
     @Override
     public OrdenCripto crearOrden(Map<String, String> campos) {
         String formulario = campos.entrySet().stream()
@@ -60,7 +58,7 @@ public class CoinGatePagos implements PasarelaCripto {
         return orden;
     }
 
-    // Lanza PagoInexistenteException si CoinGate responde que la orden no existe (404).
+    // Método para obtener orden
     @Override
     public OrdenCripto obtenerOrden(Long idOrden) {
         HttpRequest pedido = base("/orders/" + idOrden).GET().build();

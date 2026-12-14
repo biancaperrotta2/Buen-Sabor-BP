@@ -25,7 +25,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
-// "Ventas del día": vendido = entregado; en curso y cancelados aparte.
 @ExtendWith(MockitoExtension.class)
 class VentasDiaTest {
 

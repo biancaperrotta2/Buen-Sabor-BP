@@ -15,7 +15,6 @@ public interface SucursalMapper {
 
     List<SucursalResponse> toResponseList(List<Sucursal> sucursales);
 
-    // La sucursal puede no tener domicilio cargado todavía (p. ej. recién creada).
     default String direccionCompleta(Sucursal s) {
         if (s.getDomicilio() == null) {
             return null;

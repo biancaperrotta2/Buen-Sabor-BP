@@ -46,6 +46,7 @@ public class PromocionServiceImpl extends BaseServiceImpl<Promocion, Long> imple
         this.cloudinaryService = cloudinaryService;
     }
 
+    // Método para listar para menu
     @Override
     @Transactional(readOnly = true)
     public List<PromocionBaseResponse> listarParaMenu() {
@@ -54,6 +55,7 @@ public class PromocionServiceImpl extends BaseServiceImpl<Promocion, Long> imple
                 .toList());
     }
 
+    // Método para buscar por id full
     @Override
     @Transactional(readOnly = true)
     public PromocionFullResponse buscarPorIdFull(Long id) {
@@ -62,12 +64,12 @@ public class PromocionServiceImpl extends BaseServiceImpl<Promocion, Long> imple
         return promocionMapper.toFullResponse(p);
     }
 
+    // Método para crear promocion
     @Override
     @Transactional
     public PromocionFullResponse crearPromocion(PromocionRequest request) {
         Categoria categoria = categoriaRepository.findById(request.idCategoria())
             .orElseThrow(() -> new EntityNotFoundException("No se encontró la categoría con ID: " + request.idCategoria()));
-        // Una promo se muestra en el menú: va en una categoría de Productos.
         categoria.exigirTipo(TipoCategoria.PRODUCTO, "una promoción");
 
         Promocion p = Promocion.builder()
@@ -77,59 +79,50 @@ public class PromocionServiceImpl extends BaseServiceImpl<Promocion, Long> imple
             .horaDesde(request.horaDesde())
             .horaHasta(request.horaHasta())
             .descripcionDescuento(request.descripcionDescuento())
-            .tipoPromocion(request.tipoPromocion()) // Mapeo del Enum
+            .tipoPromocion(request.tipoPromocion())
             .categoria(categoria)
-            // Una promo se vende "por unidad" (se pide 1 combo, no se pesa) — mismo default que
-            // usa un producto final; el campo es obligatorio en la tabla base Articulo.
             .unidadMedidaEnum(com.aluracursos.buensaborbp.entity.Enums.UnidadMedidaEnum.UNIDAD)
             .promocionDetalle(new ArrayList<>())
             .build();
 
         agregarDetalles(p, request.detalles());
 
-        // Aplicamos métodos de cálculo de la entidad
         p.calcularPrecioCosto();
         p.calcularPrecioTotal();
         p.calcularPrecioVenta(request.precioVenta());
 
-        // Fotos al final: sincronizar puede borrar archivos de Cloudinary (irreversible).
         sincronizarImagenes(p, request.imagenesUrls());
         return promocionMapper.toFullResponse(promocionRepository.save(p));
     }
 
+    // Método para actualizar promocion
     @Override
     @Transactional
     public PromocionFullResponse actualizarPromocion(Long id, PromocionRequest request) {
-        // Buscar la promoción existente
         Promocion promocion = promocionRepository.findById(id)
             .orElseThrow(() -> new EntityNotFoundException("Promoción no encontrada con ID: " + id));
 
         Categoria categoria = categoriaRepository.findById(request.idCategoria())
             .orElseThrow(() -> new EntityNotFoundException("No se encontró la categoría con ID: " + request.idCategoria()));
-        // Una promo se muestra en el menú: va en una categoría de Productos.
         categoria.exigirTipo(TipoCategoria.PRODUCTO, "una promoción");
 
-        // Actualizar campos principales
         promocion.setNombre(request.nombre());
         promocion.setDescripcionDescuento(request.descripcionDescuento());
         promocion.setFechaDesde(request.fechaDesde());
         promocion.setFechaHasta(request.fechaHasta());
         promocion.setHoraDesde(request.horaDesde());
         promocion.setHoraHasta(request.horaHasta());
-        promocion.setTipoPromocion(request.tipoPromocion()); // Mapeo del Enum
+        promocion.setTipoPromocion(request.tipoPromocion());
         promocion.setCategoria(categoria);
 
-        // Actualizar detalles: limpiar y agregar los nuevos detalles
         promocion.getPromocionDetalle().clear();
         agregarDetalles(promocion, request.detalles());
 
-        // Aplicar lógica de recalculo de precios en la entidad
         promocion.calcularPrecioCosto();
         promocion.calcularPrecioTotal();
         promocion.calcularPrecioVenta(request.precioVenta());
 
         sincronizarImagenes(promocion, request.imagenesUrls());
-        // Guardar cambios y devolver el dto
         promocionRepository.save(promocion);
 
         return promocionMapper.toFullResponse(promocion);
@@ -151,9 +144,6 @@ public class PromocionServiceImpl extends BaseServiceImpl<Promocion, Long> imple
         });
     }
 
-    // Mismo patrón que ArticuloManufacturadoServiceImpl.sincronizarImagenes: deja las fotos
-    // igual a la lista pedida (agrega las nuevas, borra de Cloudinary las que ya no están).
-    // null = no se tocan las fotos existentes (por si el form no las reenvía).
     private void sincronizarImagenes(Promocion promocion, List<String> urlsSolicitadas) {
         if (urlsSolicitadas == null) return;
 
@@ -188,18 +178,18 @@ public class PromocionServiceImpl extends BaseServiceImpl<Promocion, Long> imple
                 .forEach(cloudinaryService::eliminarImagen);
     }
 
+    // Método para listar todo para admin
     @Override
     @Transactional(readOnly = true)
     public List<PromocionFullResponse> listarTodoParaAdmin() {
-        // Obtener todas las promociones (habilitadas y no habilitadas)
         List<Promocion> promociones = promocionRepository.findAll();
 
-        // Mapear cada promoción a su DTO correspondiente
         return promociones.stream()
                 .map(promocionMapper::toFullResponse)
                 .toList();
     }
 
+    // Método para listar admin
     @Override
     @Transactional(readOnly = true)
     public PageResponse<PromocionBaseResponse> listarAdmin(String busqueda, Pageable pageable) {
@@ -207,17 +197,15 @@ public class PromocionServiceImpl extends BaseServiceImpl<Promocion, Long> imple
         return PageResponse.de(promocionRepository.buscar(filtro, pageable), promocionMapper::toBaseResponse);
     }
 
+    // Método para cambiar estado habilitacion
     @Override
     @Transactional
     public void cambiarEstadoHabilitacion(Long id) {
-        // Buscar la promoción por su id
         Promocion promocion = promocionRepository.findById(id)
             .orElseThrow(() -> new EntityNotFoundException("Promoción no encontrada con ID: " + id));
 
-        // Cambiar el estado de habilitación (baja lógica)
         promocion.setActivo(!Boolean.TRUE.equals(promocion.getActivo()));
 
-        // Guardar cambios
         promocionRepository.save(promocion);
     }
 }

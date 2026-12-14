@@ -20,13 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-// Fórmula del enunciado (sección 2):
-//   Σ tiempo de cocción de cada manufacturado del pedido actual
-// + Σ tiempo de los pedidos en cocina / cantidad de cocineros
-// + 10 minutos si es delivery.
-// Los tiempos se multiplican por la cantidad pedida; un insumo vendido directo (bebida) no
-// suma; una promoción suma los manufacturados que incluye. "En cocina" son los mismos estados
-// que muestra la pantalla de Cocina (EN_PROCESO y DEMORADO).
+// Cálculo de la hora estimada del pedido
 @Component
 public class TiempoEstimadoPedido {
 
@@ -44,8 +38,7 @@ public class TiempoEstimadoPedido {
         this.articuloRepository = articuloRepository;
     }
 
-    // Para el carrito (todavía no hay pedido): arma uno en memoria con esos artículos y cantidades.
-    // Un id que no existe simplemente no suma.
+    // Método para estimar
     public LocalTime estimar(Map<Long, Integer> cantidadPorArticulo, TipoEnvio tipoEnvio, LocalTime desde) {
         Pedido borrador = Pedido.builder().tipoEnvio(tipoEnvio).detallePedidos(new ArrayList<>()).build();
         articuloRepository.findAllById(cantidadPorArticulo.keySet()).forEach(a ->
@@ -54,6 +47,7 @@ public class TiempoEstimadoPedido {
         return calcular(borrador, desde);
     }
 
+    // Método para calcular
     public LocalTime calcular(Pedido pedido, LocalTime desde) {
         return desde.plusMinutes(minutosTotales(pedido));
     }
@@ -65,7 +59,6 @@ public class TiempoEstimadoPedido {
             .filter(otro -> !Objects.equals(otro.getId(), pedido.getId()))
             .mapToInt(TiempoEstimadoPedido::minutosCoccion)
             .sum();
-        // Sin cocineros cargados se divide por 1 para no romper el cálculo.
         long cocineros = Math.max(1, empleadoRepository.contarActivosPorRol(Rol.COCINERO));
         int esperaCocina = (int) Math.ceil(enCocina / (double) cocineros);
 
@@ -84,7 +77,6 @@ public class TiempoEstimadoPedido {
         return minutosArticulo(detalle.getArticulo()) * detalle.getCantidad();
     }
 
-    // DetallePedido.articulo es LAZY: sin unproxy el instanceof contra las subclases falla.
     private static int minutosArticulo(Articulo articuloLazy) {
         if (articuloLazy == null) {
             return 0;

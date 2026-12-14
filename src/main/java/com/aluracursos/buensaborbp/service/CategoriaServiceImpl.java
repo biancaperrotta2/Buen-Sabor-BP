@@ -35,6 +35,7 @@ public class CategoriaServiceImpl extends BaseServiceImpl<Categoria, Long> imple
         this.cloudinaryService = cloudinaryService;
     }
 
+    // Método para mostrar categorias
     @Override
     @Transactional
     public List<CategoriaBaseResponse> mostrarCategorias() {
@@ -42,6 +43,7 @@ public class CategoriaServiceImpl extends BaseServiceImpl<Categoria, Long> imple
         return categoriaMapper.toBaseResponseList(principales);
     }
 
+    // Método para mostrar categorias admin
     @Override
     @Transactional
     public PageResponse<CategoriaAdminResponse> mostrarCategoriasAdmin(String busqueda, TipoCategoria tipo, Pageable pageable) {
@@ -66,7 +68,6 @@ public class CategoriaServiceImpl extends BaseServiceImpl<Categoria, Long> imple
         return articuloRepository.countByCategoria_IdIn(ids);
     }
 
-    // Solo íconos subidos por la app (https); el anterior se borra de Cloudinary si se cambió.
     private void aplicarIcono(Categoria categoria, String nuevaUrl) {
         String url = nuevaUrl != null && !nuevaUrl.isBlank() ? nuevaUrl.trim() : null;
         if (url != null && !url.startsWith("https://")) {
@@ -79,6 +80,7 @@ public class CategoriaServiceImpl extends BaseServiceImpl<Categoria, Long> imple
         }
     }
 
+    // Método para buscar categoria id
     @Override
     @Transactional
     public CategoriaBaseResponse buscarCategoriaID(Long id) {
@@ -87,12 +89,14 @@ public class CategoriaServiceImpl extends BaseServiceImpl<Categoria, Long> imple
         return categoriaMapper.toBaseResponse(categoria);
     }
 
+    // Método para listar hijas
     @Override
     @Transactional
     public List<CategoriaBaseResponse> listarHijas(Long categoriaPadreId) {
         return categoriaMapper.toBaseResponseList(categoriaRepository.findByCategoriaPadreIdAndActivoTrue(categoriaPadreId));
     }
 
+    // Método para crear categoria
     @Override
     @Transactional
     public CategoriaFullResponse crearCategoria(CategoriaRequest request) {
@@ -115,9 +119,6 @@ public class CategoriaServiceImpl extends BaseServiceImpl<Categoria, Long> imple
         return request.tipo() != null ? request.tipo() : TipoCategoria.PRODUCTO;
     }
 
-    // Cambiar el tipo con artículos adentro los dejaría en una categoría que no les corresponde
-    // (ej. platos en una categoría de Insumos), así que se exige moverlos antes. Cuenta también
-    // los de las subcategorías, porque el tipo nuevo les llega a ellas.
     private void exigirSinArticulos(Categoria categoria) {
         List<Long> ids = new ArrayList<>();
         juntarIds(categoria, ids);
@@ -136,7 +137,6 @@ public class CategoriaServiceImpl extends BaseServiceImpl<Categoria, Long> imple
         }
     }
 
-    // Una subcategoría nunca puede ser de otro tipo que su padre.
     private void aplicarTipoRecursivo(Categoria categoria, TipoCategoria tipo) {
         categoria.setTipo(tipo);
         if (categoria.getSubcategorias() != null) {
@@ -144,6 +144,7 @@ public class CategoriaServiceImpl extends BaseServiceImpl<Categoria, Long> imple
         }
     }
 
+    // Método para actualizar categoria
     @Override
     @Transactional
     public CategoriaFullResponse actualizarCategoria(Long id, CategoriaRequest request) {
@@ -171,12 +172,12 @@ public class CategoriaServiceImpl extends BaseServiceImpl<Categoria, Long> imple
         return categoriaMapper.toFullResponse(categoriaRepository.save(existente));
     }
 
+    // Método para desactivar categoria
     @Override
     @Transactional
     public void desactivarCategoria(Long id) {
         Categoria categoria = categoriaRepository.findById(id)
             .orElseThrow(() -> new EntityNotFoundException("Categoría no encontrada"));
-        // Si tiene artículos (ella o sus subcategorías) quedarían en una categoría borrada.
         long cantidad = contarArticulos(categoria);
         if (cantidad > 0) {
             throw new IllegalStateException("No se puede eliminar \"" + categoria.getDenominacion() + "\": tiene "

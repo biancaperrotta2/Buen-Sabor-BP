@@ -15,8 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-// Endpoint público (ver SecurityConfig): a este lo llama Mercado Pago directamente, sin JWT
-// nuestro. La autenticidad se garantiza validando la firma x-signature, no con Spring Security.
+// Avisos de Mercado Pago
 @RestController
 @RequestMapping("/webhooks/mercadopago")
 @RequiredArgsConstructor
@@ -44,20 +43,14 @@ public class WebhookMercadoPagoController {
         try {
             WebhookSignatureValidator.validate(xSignature, xRequestId, dataId, webhookSecret);
         } catch (MPInvalidWebhookSignatureException e) {
-            // No se expone el motivo puntual en la respuesta (recomendación del propio SDK):
-            // evita darle pistas a quien intente falsificar notificaciones.
             log.warn("Firma inválida en webhook de Mercado Pago (x-request-id={})", xRequestId);
             return ResponseEntity.status(401).build();
         }
 
-        // Solo nos interesan las notificaciones de pagos; el resto se reconoce con 200 y se ignora.
         if ("payment".equals(type) && dataId != null) {
             try {
                 pedidoService.procesarNotificacionPago(Long.valueOf(dataId));
             } catch (PagoInexistenteException e) {
-                // Un aviso firmado por MP pero de un pago que no existe (es lo que manda "Simular
-                // notificación" del panel): se reconoce con 200 para que no lo reintente. Cualquier
-                // otra falla (MP caído, pedido inexistente) sigue devolviendo error y MP reintenta.
                 log.info("Aviso de Mercado Pago de un pago inexistente (data.id={}), probablemente una simulación del panel", dataId);
             }
         }

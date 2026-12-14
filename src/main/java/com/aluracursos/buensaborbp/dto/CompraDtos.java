@@ -11,13 +11,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
-// Sección "Compras": alta de una compra con varios insumos y su historial.
 public final class CompraDtos {
 
     private CompraDtos() {}
 
-    // cantidad en la unidad que el insumo tiene elegida; costoUnitario por unidad base (ej. $ por
-    // kg), igual que en "Añadir existencia".
     public record ItemRequest(
             @NotNull(message = "Elegí el insumo") Long insumoId,
             @NotNull(message = "La cantidad es obligatoria") @Positive(message = "La cantidad debe ser mayor a 0") Double cantidad,

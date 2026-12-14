@@ -55,19 +55,8 @@ public abstract class Articulo {
     @Column(nullable = false)
     private Boolean activo = true;
 
-    /**
-     * Indica si el artículo se puede vender al cliente final.
-     * En insumos internos suele ser false, en manufacturados y vendibles true.
-     */
     private Boolean esVendible;
 
-    /**
-     * Tiempo estimado de preparación del artículo en minutos.
-     * Convención:
-     *  - Manufacturados: tiempo real de preparación (incluye lógica específica en subclases).
-     *  - Insumos / productos sin preparación (bebidas, empaquetados): 0.
-     *  - Promociones: puede usarse el máximo/suma de sus componentes, o dejar 0 si se calcula aparte.
-     */
     @Builder.Default
     private Integer tiempoEstimadoMinutos = 0;
 
@@ -76,12 +65,6 @@ public abstract class Articulo {
     @JsonManagedReference
     private List<ImagenArticulo> imagenes = new ArrayList<>();
 
-    /**
-     * Unidad de medida lógica del artículo, basada en un catálogo fijo
-     * definido en el backend. Se persiste como texto (EnumType.STRING).
-     *
-     * Ejemplos: GR, KG, ML, L, UNIDAD.
-     */
     @Enumerated(EnumType.STRING)
     @Column(name = "unidad_medida", nullable = false)
     private UnidadMedidaEnum unidadMedidaEnum;
@@ -101,9 +84,6 @@ public abstract class Articulo {
 
     private Float margen;
 
-    // "Última modificación" del diálogo de detalle (figuras 53 y 66): cuándo lo creó o editó alguien
-    // desde el admin. No cambia con las ventas (el stock se mueve solo). Los artículos que no se
-    // tocaron desde el 2026-11-24 la tienen vacía.
     private java.time.LocalDateTime fechaModificacion;
 
     public void marcarModificado() {
@@ -120,9 +100,6 @@ public abstract class Articulo {
         this.esVendible = false;
     }
 
-    // Compartido por ArticuloInsumo y por ArticuloManufacturado cuando es semielaborado
-    // (ambos llevan stock propio en su unidad de medida); no aplica a un plato final, que
-    // nunca convierte cantidades propias, solo cascada a sus componentes.
     public double convertirACantidadBase(double cantidad) {
         if (getUnidadMedidaEnum() == null) {
             throw new IllegalStateException("La unidad de medida no está definida para: " + this.getNombre());
@@ -130,28 +107,19 @@ public abstract class Articulo {
         return cantidad * getUnidadMedidaEnum().getFactor();
     }
 
-    // Inversa de convertirACantidadBase: de la unidad base (siempre KG/L/UNIDAD, como se
-    // almacena el stock) a la unidad que el artículo tiene seleccionada actualmente (la que ve
-    // el admin, ej. GR). Usada para mostrar/recibir stockActual/Minimo/Maximo en la unidad
-    // elegida en vez de siempre en la base — ver ArticuloInsumoServiceImpl.
     public double convertirDesdeCantidadBase(double cantidadBase) {
         if (getUnidadMedidaEnum() == null) {
             throw new IllegalStateException("La unidad de medida no está definida para: " + this.getNombre());
         }
-        // Redondeo a 6 decimales: 3.8 kg / 0.001 da 3799.9999999999995 en double, y eso se mostraba
-        // tal cual en pantalla (stock de un insumo en gramos).
         return Math.round(cantidadBase / getUnidadMedidaEnum().getFactor() * 1_000_000d) / 1_000_000d;
     }
 
-    //metodos abstractos
     public abstract void reservarStock(double cantidad, String articuloPadreNombre);
 
     public abstract void liberarStock(double cantidad);
 
     public abstract void confirmarStock(double cantidad);
 
-    // ¿Alcanza el stock disponible (actual - reservado) para vender esta cantidad? No reserva
-    // nada; lo usa el menú para mostrar un artículo como "Sin stock".
     public abstract boolean hayStockPara(double cantidad);
 
 

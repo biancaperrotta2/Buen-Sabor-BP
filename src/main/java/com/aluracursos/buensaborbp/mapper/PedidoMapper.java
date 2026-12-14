@@ -17,15 +17,8 @@ import org.mapstruct.Mapping;
 
 import java.util.List;
 
-/**
- * No usa ClienteMapper para no crear una dependencia circular:
- * ClienteMapper ya depende de PedidoMapper (Cliente.pedidos). Por eso el campo
- * "cliente" se arma a mano con solo los datos básicos, sin re-embeber su
- * historial de pedidos ni su foto.
- */
 @Mapper(componentModel = "spring", uses = {DetallePedidoMapper.class})
 public interface PedidoMapper {
-    // Para el Cliente (Mis Órdenes)
     @Mapping(target = "estadoPedido", source = "estado")
     @Mapping(target = "detalles", source = "detallePedidos")
     @Mapping(target = "idFactura", source = "factura.id")
@@ -33,7 +26,6 @@ public interface PedidoMapper {
 
     List<PedidoBaseResponse> toBaseResponseList(List<Pedido> pedidos);
 
-    // Para el Cocinero (Pantalla de Cocina)
     @Mapping(target = "estadoPedido", source = "estado")
     @Mapping(target = "cliente", expression = "java(pedido.getCliente() == null ? null : new com.aluracursos.buensaborbp.dto.ClienteBaseResponse(pedido.getCliente().getId_usuario(), pedido.getCliente().getNombre(), pedido.getCliente().getApellido(), null, pedido.getCliente().getEmail(), pedido.getCliente().getTelefono(), null, null))")
     @Mapping(target = "items", source = "detallePedidos")
@@ -47,7 +39,6 @@ public interface PedidoMapper {
         return itemCocina(detalle.getArticulo(), detalle.getCantidad());
     }
 
-    // DetallePedido.articulo es LAZY: sin unproxy el instanceof contra las subclases falla.
     private static ItemCocinaResponse itemCocina(Articulo articuloLazy, int cantidad) {
         Articulo articulo = (Articulo) Hibernate.unproxy(articuloLazy);
         if (articulo instanceof Promocion promocion) {
@@ -67,13 +58,11 @@ public interface PedidoMapper {
         return new ItemCocinaResponse(articulo.getNombre(), cantidad, imagen, preparacion, List.of());
     }
 
-    // Detalle completo
     @Mapping(target = "estadoPedido", source = "estado")
     @Mapping(target = "cliente", expression = "java(pedido.getCliente() == null ? null : new com.aluracursos.buensaborbp.dto.ClienteBaseResponse(pedido.getCliente().getId_usuario(), pedido.getCliente().getNombre(), pedido.getCliente().getApellido(), null, pedido.getCliente().getEmail(), pedido.getCliente().getTelefono(), null, null))")
     @Mapping(target = "repartidor", expression = "java(pedido.getRepartidor() == null ? null : new com.aluracursos.buensaborbp.dto.RepartidorResponse(pedido.getRepartidor().getId_usuario(), pedido.getRepartidor().getNombre(), pedido.getRepartidor().getApellido()))")
     PedidoFullResponse toFullResponse(Pedido pedido);
 
-    // Para el Repartidor (pool disponible / mis entregas)
     @Mapping(target = "estadoPedido", source = "estado")
     @Mapping(target = "nombreCliente", expression = "java(pedido.getCliente() == null ? null : (pedido.getCliente().getNombre() + \" \" + pedido.getCliente().getApellido()).trim())")
     @Mapping(target = "telefonoCliente", source = "cliente.telefono")
@@ -84,7 +73,6 @@ public interface PedidoMapper {
 
     List<PedidoEntregaResponse> toEntregaResponseList(List<Pedido> pedidos);
 
-    // Para el Cajero (pedidos por aceptar / listos para retirar en el mostrador)
     @Mapping(target = "estadoPedido", source = "estado")
     @Mapping(target = "cliente", expression = "java(pedido.getCliente() == null ? null : new com.aluracursos.buensaborbp.dto.ClienteBaseResponse(pedido.getCliente().getId_usuario(), pedido.getCliente().getNombre(), pedido.getCliente().getApellido(), null, pedido.getCliente().getEmail(), pedido.getCliente().getTelefono(), null, null))")
     PedidoCajaResponse toCajaResponse(Pedido pedido);

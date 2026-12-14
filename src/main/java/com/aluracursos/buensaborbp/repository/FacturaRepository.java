@@ -16,8 +16,6 @@ public interface FacturaRepository extends BaseRepository<Factura, Long> {
     boolean existsByPedidoId(Long pedidoId);
     List<Factura> findByFechaFacturacionBetween(LocalDate inicio, LocalDate fin);
 
-    // Tabla de admin "Facturas": búsqueda libre por número de comprobante o nombre/apellido
-    // del cliente del pedido facturado.
     @Query("SELECT f FROM Factura f WHERE :busqueda = '' " +
             "OR LOWER(CAST(f.numeroComprobante AS string)) LIKE LOWER(CONCAT('%', :busqueda, '%')) " +
             "OR LOWER(f.pedido.cliente.nombre) LIKE LOWER(CONCAT('%', :busqueda, '%')) " +

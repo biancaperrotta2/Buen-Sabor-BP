@@ -12,8 +12,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-// Gestión administrativa de domicilios ya existentes en el sistema (de cualquier cliente/sucursal).
-// El alta de "mi domicilio" para un cliente es autoservicio: ver POST /clientes/me/domicilios.
 @RestController
 @RequestMapping("/domicilios")
 @RequiredArgsConstructor

@@ -11,17 +11,13 @@ public record CategoriaRequest(
 
     Long idCategoriaPadre,
 
-    // Opcional: null = PRODUCTO. Una subcategoría siempre hereda el tipo de su padre.
     TipoCategoria tipo,
 
-    // Opcional: null = se deja como está (pública al crearla).
     Boolean publico,
 
-    // Ícono (URL https de Cloudinary). null = sin ícono / se saca el que tenía.
     @Size(max = 500, message = "La URL del ícono es demasiado larga")
     String imagenUrl
 ) {
-    // Los requests de Insumo/Producto anidan una categoría solo para referenciarla por id.
     public CategoriaRequest(String denominacion, Long idCategoriaPadre) {
         this(denominacion, idCategoriaPadre, null, null, null);
     }

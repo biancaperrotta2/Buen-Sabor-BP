@@ -10,7 +10,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-// Fotos de un Articulo (productos e insumos; las promociones usan ImagenPromocion aparte).
 @Component
 public class ImagenesArticulo {
 
@@ -20,9 +19,7 @@ public class ImagenesArticulo {
         this.cloudinaryService = cloudinaryService;
     }
 
-    // Deja las imágenes del artículo igual a la lista pedida: agrega las nuevas, quita las que ya
-    // no están (y las borra de Cloudinary). Con null no se toca nada, así una edición que no
-    // menciona las imágenes no las pierde.
+    // Método para sincronizar
     public void sincronizar(Articulo articulo, List<ImagenArticuloRequest> solicitadas) {
         if (solicitadas == null) return;
 

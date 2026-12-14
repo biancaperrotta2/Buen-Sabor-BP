@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 
+// Manejo del token JWT
 @Service
 public class TokenService {
 
@@ -26,7 +27,7 @@ public class TokenService {
                     .withIssuer("buensabor-bp")
                     .withSubject(usuario.getUsuario())
                     .withClaim("id", usuario.getId_usuario())
-                    .withClaim("rol", usuario.getRol().name()) // Guardamos el rol en el token
+                    .withClaim("rol", usuario.getRol().name())
                     .withExpiresAt(generarFechaExpiracion())
                     .sign(algorithm);
         } catch (JWTCreationException exception) {
@@ -52,7 +53,6 @@ public class TokenService {
     }
 
     private Instant generarFechaExpiracion() {
-        // El token expira en 2 horas (zona horaria de Argentina -03:00)
         return LocalDateTime.now().plusHours(2).toInstant(ZoneOffset.of("-03:00"));
     }
 }

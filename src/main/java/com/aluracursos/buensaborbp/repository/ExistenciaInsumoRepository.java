@@ -10,6 +10,5 @@ public interface ExistenciaInsumoRepository extends JpaRepository<ExistenciaInsu
 
     List<ExistenciaInsumo> findByInsumo_IdOrderByFechaCompraDescIdDesc(Long insumoId);
 
-    // La compra más reciente: su costo pasa a ser el precio de costo del insumo.
     Optional<ExistenciaInsumo> findFirstByInsumo_IdOrderByFechaCompraDescIdDesc(Long insumoId);
 }

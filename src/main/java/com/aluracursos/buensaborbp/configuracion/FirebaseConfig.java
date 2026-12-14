@@ -12,14 +12,6 @@ import org.springframework.core.io.ClassPathResource;
 import java.io.IOException;
 import java.io.InputStream;
 
-// Inicializa el SDK de administración de Firebase (usado para la recuperación de
-// contraseña: crear el usuario espejo al registrarse y verificar el idToken que
-// devuelve Firebase después del login/reseteo). La clave de la cuenta de servicio
-// es secreta y no se versiona (ver .gitignore).
-//
-// Es OPCIONAL: sin src/main/resources/firebase-service-account.json la aplicación arranca
-// igual (así se puede levantar el proyecto recién clonado). Lo único que no funciona es
-// "¿Olvidaste tu contraseña?" y la cuenta espejo al registrarse; queda avisado en el log.
 @Configuration
 public class FirebaseConfig {
 
@@ -45,7 +37,6 @@ public class FirebaseConfig {
         }
     }
 
-    // true si el SDK quedó inicializado (hay clave de cuenta de servicio).
     public static boolean disponible() {
         return !FirebaseApp.getApps().isEmpty();
     }

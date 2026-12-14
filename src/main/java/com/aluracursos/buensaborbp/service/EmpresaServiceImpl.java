@@ -21,6 +21,7 @@ public class EmpresaServiceImpl extends BaseServiceImpl<Empresa, Long> implement
         this.empresaMapper = empresaMapper;
     }
 
+    // Método para obtener empresa unica
     @Override
     public EmpresaResponse obtenerEmpresaUnica() {
         Empresa empresa = empresaRepository.findAll().stream()
@@ -30,6 +31,7 @@ public class EmpresaServiceImpl extends BaseServiceImpl<Empresa, Long> implement
         return empresaMapper.toResponse(empresa);
     }
 
+    // Método para actualizar datos empresa
     @Override
     @Transactional
     public EmpresaResponse actualizarDatosEmpresa(Long id, EmpresaRequest request) {

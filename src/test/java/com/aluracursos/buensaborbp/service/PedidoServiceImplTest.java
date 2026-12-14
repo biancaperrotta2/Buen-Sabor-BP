@@ -38,11 +38,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-// Cubre las reglas del "Pedido payment/invoice workflow" agregadas el 2026-09-21 (ver
-// CLAUDE.md): bloquear aceptar un Mercado Pago no pagado, confirmar cobro en efectivo como
-// paso separado, y facturar sola al quedar Entregado+Pagado sin importar el orden. Son
-// unitarios con Mockito: sin Spring, sin base de datos, solo la clase con sus dependencias
-// mockeadas.
 @ExtendWith(MockitoExtension.class)
 class PedidoServiceImplTest {
 
@@ -70,8 +65,6 @@ class PedidoServiceImplTest {
         org.springframework.test.util.ReflectionTestUtils.setField(service, "backUrlSuccess", "http://localhost:5173/pago/exito");
         org.springframework.test.util.ReflectionTestUtils.setField(service, "backUrlFailure", "http://localhost:5173/pago/error");
         org.springframework.test.util.ReflectionTestUtils.setField(service, "callbackCripto", "https://ejemplo.test/webhooks/coingate");
-        // save() se llama al final de casi todos los métodos; devolver el mismo objeto que
-        // recibe alcanza para que el resto de la aserción (estado del Pedido en memoria) valga.
         lenient().when(pedidoRepository.save(any(Pedido.class))).thenAnswer(inv -> inv.getArgument(0));
     }
 
@@ -147,9 +140,6 @@ class PedidoServiceImplTest {
             Pedido p = pedido(1L, Estado.PENDIENTE, EstadoPago.PENDIENTE, FormaPago.EFECTIVO, TipoEnvio.TAKE_AWAY);
             when(pedidoRepository.findById(1L)).thenReturn(Optional.of(p));
 
-            // liberarStock() sobre detallePedidos vacío no rompe nada; lo que importa acá es
-            // que el estado termine en CANCELADO (el detalle de qué se libera ya está
-            // cubierto por PedidoTest).
             service.cambiarEstado(1L, Estado.CANCELADO);
 
             assertThat(p.getEstado()).isEqualTo(Estado.CANCELADO);
@@ -332,8 +322,6 @@ class PedidoServiceImplTest {
         }
     }
 
-    // verificarPago: el sistema le pregunta a Mercado Pago en vez de esperar el webhook (que
-    // depende de que MP pueda llegar al servidor). Usa la misma lógica que el webhook.
     @Nested
     @DisplayName("verificarPago")
     class VerificarPago {

@@ -31,7 +31,6 @@ public class ClienteController {
     private final ClienteService clienteService;
     private final RegistroClienteService registroClienteService;
 
-    // POST público: autorregistro de clientes, sin token (igual que /login)
     @PostMapping("/registro")
     public ResponseEntity<ClienteFullResponse> registrarse(@Valid @RequestBody RegistroClienteRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(registroClienteService.registrar(request));
@@ -71,7 +70,6 @@ public class ClienteController {
         return ResponseEntity.noContent().build();
     }
 
-    // Autoservicio: el cliente logueado agrega un domicilio propio para poder usarlo en un pedido.
     @PostMapping("/me/domicilios")
     public ResponseEntity<DomicilioFullResponse> agregarMiDomicilio(@AuthenticationPrincipal Usuario usuario,
                                                                      @Valid @RequestBody DomicilioRequest request) {
@@ -84,7 +82,6 @@ public class ClienteController {
         return ResponseEntity.ok(clienteService.misDomicilios(usuario.getId_usuario()));
     }
 
-    // "Mis direcciones" (historia #7, figuras 15 y 16): solo sobre direcciones propias.
     @PutMapping("/me/domicilios/{id}")
     public ResponseEntity<DomicilioFullResponse> editarMiDomicilio(@AuthenticationPrincipal Usuario usuario,
                                                                     @PathVariable Long id,

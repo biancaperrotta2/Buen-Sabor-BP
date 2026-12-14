@@ -20,14 +20,9 @@ import java.time.LocalDate;
 import java.util.Collections;
 import java.util.UUID;
 
-// Verifica el id_token que Google Identity Services le entregó al frontend, y resuelve (o
-// crea) el Cliente correspondiente. Una vez resuelto el Usuario, AuthController genera el
-// JWT propio exactamente igual que en el login normal — este servicio no toca esa parte.
 @Service
 public class GoogleAuthService {
 
-    // Opcional a propósito (como mercadopago.access-token): si falta, no bloquea el arranque
-    // de toda la app, solo hace fallar /login/google hasta que se configure.
     @Value("${google.oauth.client-id:}")
     private String googleClientId;
 
@@ -69,8 +64,6 @@ public class GoogleAuthService {
         }
     }
 
-    // Un usuario que ya se había registrado con email/contraseña y ahora entra por primera
-    // vez con Google: se linkea por email en vez de crear una cuenta duplicada.
     private Usuario vincularGoogle(Usuario usuario, String googleId) {
         usuario.setOauth2Id(googleId);
         return usuarioRepository.save(usuario);
@@ -86,13 +79,8 @@ public class GoogleAuthService {
                 .apellido(apellido != null ? apellido : "Sin apellido")
                 .usuario(generarNombreDeUsuario(email))
                 .email(email)
-                // Google no comparte teléfono/fecha de nacimiento en el login; quedan como
-                // placeholder hasta que el cliente complete su perfil (no hay ese flujo
-                // todavía — ver lista de pendientes).
                 .telefono("Sin especificar")
                 .fechaNacimiento(LocalDate.now().minusYears(18))
-                // Nunca se usa para loguear (el login de esta cuenta es siempre por Google),
-                // pero el campo es NOT NULL: se genera una contraseña aleatoria descartable.
                 .password(passwordEncoder.encode(UUID.randomUUID().toString()))
                 .rol(Rol.CLIENTE)
                 .activo(true)

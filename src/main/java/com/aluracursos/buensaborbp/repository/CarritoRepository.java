@@ -10,7 +10,6 @@ import java.util.Optional;
 @Repository
 public interface CarritoRepository extends BaseRepository<Carrito, Long> {
 
-    // El PK de Cliente (heredado de Usuario) es id_usuario, no id: no se puede derivar por nombre.
     @Query("SELECT c FROM Carrito c WHERE c.cliente.id_usuario = :clienteId")
     Optional<Carrito> findByClienteId(@Param("clienteId") Long clienteId);
 }

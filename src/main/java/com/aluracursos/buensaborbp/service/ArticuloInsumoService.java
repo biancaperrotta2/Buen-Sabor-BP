@@ -20,7 +20,6 @@ public interface ArticuloInsumoService extends BaseService<ArticuloInsumo, Long>
     UsoInsumoResponse obtenerUso(Long id);
     List<InsumoMenuResponse> getVendibles();
     
-    // MÉTODOS DE LÓGICA DE NEGOCIO QUE AGREGAMOS:
     void reservarStock(Long id, double cantidad, String articuloNombre);
     void liberarStock(Long id, double cantidad);
     void confirmarVenta(Long id, double cantidad);

@@ -17,9 +17,6 @@ import com.aluracursos.buensaborbp.entity.Enums.UnidadMedidaEnum;
 @Mapper(componentModel = "spring", uses = {CategoriaMapper.class, UnidadMedidaMapper.class})
 public interface ArticuloInsumoMapper {
 
-    // stockActual/Minimo/Maximo se guardan siempre en la unidad base (KG/L/UNIDAD, ver
-    // Articulo.convertirACantidadBase) pero se muestran en la unidad que el insumo tiene
-    // elegida (ej. Gramos), para que lo que el admin ve/edita coincida con esa unidad.
     @Mapping(target = "denominacion", source = "nombre")
     @Mapping(target = "precioCompra", source = "precioCosto")
     @Mapping(target = "unidadMedida", source = "unidadMedidaEnum")
@@ -29,8 +26,6 @@ public interface ArticuloInsumoMapper {
     @Mapping(target = "stockMaximo", expression = "java(entity.getStockMaximo() == null ? null : entity.convertirDesdeCantidadBase(entity.getStockMaximo()))")
     @Mapping(target = "imagenUrl", expression = "java(entity.getImagenes() == null || entity.getImagenes().isEmpty() ? null : entity.getImagenes().get(0).getUrlImagen())")
     @Mapping(target = "nivelStock", expression = "java(com.aluracursos.buensaborbp.dto.NivelStock.de(entity.getStockActual(), entity.getStockMinimo(), entity.getStockMaximo()))")
-    // Sin el mapeo calificado MapStruct arma el suyo y entra en bucle padre -> subcategorías -> padre
-    // apenas un insumo está en una subcategoría (ej. cervezas en "Bebidas con alcohol").
     @Mapping(target = "categoria", qualifiedByName = "categoriaBaseConPadre")
     ArticuloInsumoBaseResponse toBaseResponse(ArticuloInsumo entity);
 
@@ -45,7 +40,6 @@ public interface ArticuloInsumoMapper {
     @Mapping(target = "nivelStock", expression = "java(com.aluracursos.buensaborbp.dto.NivelStock.de(entity.getStockActual(), entity.getStockMinimo(), entity.getStockMaximo()))")
     ArticuloInsumoFullResponse toFullResponse(ArticuloInsumo entity);
 
-    // Vista pública para el menú del cliente: solo nombre, precio, foto y categoría.
     @Mapping(target = "denominacion", source = "nombre")
     @Mapping(target = "imagenUrl", expression = "java(entity.getImagenes() == null || entity.getImagenes().isEmpty() ? null : entity.getImagenes().get(0).getUrlImagen())")
     @Mapping(target = "disponible", expression = "java(entity.hayStockPara(1))")

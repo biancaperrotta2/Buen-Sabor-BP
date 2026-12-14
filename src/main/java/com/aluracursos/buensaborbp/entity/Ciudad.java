@@ -29,8 +29,6 @@ public class Ciudad {
     @Column(nullable = false)
     private String nombre;
 
-    // Costo fijo de envío a esta ciudad. Nullable porque las filas existentes antes de
-    // este campo no tienen valor migrado; se trata como 0 dondequiera que se use.
     @Builder.Default
     @Column(precision = 10, scale = 2)
     private BigDecimal costoEnvio = BigDecimal.ZERO;

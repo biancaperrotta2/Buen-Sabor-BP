@@ -12,10 +12,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
-// Endpoint público (ver SecurityConfig): lo llama CoinGate cuando cambia el estado de una orden.
-// CoinGate no firma el aviso: se valida con el token que mandamos al crear la orden y, además,
-// el servicio vuelve a consultar la orden a CoinGate antes de cambiar el pedido.
-// El formato (JSON o formulario) se elige por app en el panel de CoinGate: se aceptan los dos.
 @RestController
 @RequestMapping("/webhooks/coingate")
 @RequiredArgsConstructor
@@ -44,7 +40,6 @@ public class WebhookCoinGateController {
             log.warn("Aviso de CoinGate con token inválido (orden {}, pedido {})", id, orderId);
             return ResponseEntity.status(401).build();
         } catch (PagoInexistenteException e) {
-            // Orden que CoinGate ya no tiene (ej. prueba del panel): se reconoce para que no reintente.
             log.info("Aviso de CoinGate de una orden inexistente ({})", id);
             return ResponseEntity.ok().build();
         }

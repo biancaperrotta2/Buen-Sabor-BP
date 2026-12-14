@@ -6,8 +6,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-// Alta o edición de una dirección del cliente (figuras 14 y 15). Coordenadas = el punto que marca
-// en el mapa; localidad es texto libre y opcional.
 public record DomicilioRequest(
     @NotBlank(message = "La calle es obligatoria")
     @Size(max = 120, message = "La calle no puede tener más de 120 caracteres")

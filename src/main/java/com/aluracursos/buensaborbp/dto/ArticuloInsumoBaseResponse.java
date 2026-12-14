@@ -16,6 +16,5 @@ public record ArticuloInsumoBaseResponse(
     Boolean activo,
     UnidadMedidaResponse unidadMedida,
     String imagenUrl,
-    // Columna "Disponibilidad" de la tabla de Insumos (semáforo de NivelStock).
     NivelStock nivelStock
 ) {}

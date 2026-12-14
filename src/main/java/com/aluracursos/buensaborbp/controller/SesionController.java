@@ -11,8 +11,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/sesion")
 public class SesionController {
 
-    // El rol sale de la base (SecurityFilter recarga el Usuario), no del payload del token,
-    // así el frontend puede confirmar contra el servidor antes de mostrar pantallas de rol.
     @GetMapping
     public SesionResponse actual(@AuthenticationPrincipal Usuario usuario) {
         return new SesionResponse(usuario.getUsuario(), usuario.getRol().name());

@@ -4,8 +4,8 @@ import jakarta.validation.constraints.NotBlank;
 
 public record UnidadMedidaRequest(
     @NotBlank(message = "La denominación es obligatoria")
-    String denominacion, //kilogramo
+    String denominacion,
 
     @NotBlank(message = "La abreviatura es obligatoria")
-    String abreviatura //kg
+    String abreviatura
 ) {}

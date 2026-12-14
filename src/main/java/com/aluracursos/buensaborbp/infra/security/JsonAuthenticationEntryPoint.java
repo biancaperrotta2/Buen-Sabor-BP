@@ -13,8 +13,6 @@ import org.springframework.stereotype.Component;
 import java.io.IOException;
 import java.time.LocalDateTime;
 
-// Se dispara cuando authorizeHttpRequests() rechaza una request sin token o con token inválido,
-// antes de que llegue al DispatcherServlet (por eso no lo puede resolver el @RestControllerAdvice).
 @Component
 public class JsonAuthenticationEntryPoint implements AuthenticationEntryPoint {
 

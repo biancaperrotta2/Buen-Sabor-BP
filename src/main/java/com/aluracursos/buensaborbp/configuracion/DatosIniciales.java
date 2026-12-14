@@ -12,11 +12,7 @@ import org.springframework.stereotype.Component;
 
 import javax.sql.DataSource;
 
-// Carga src/main/resources/datos-iniciales.sql cuando el sistema arranca con la base VACÍA
-// (ningún usuario cargado): así quien clona el proyecto tiene el catálogo, la sucursal y las
-// cuentas de prueba sin cargar nada a mano. Corre después de que Hibernate crea las tablas
-// (ddl-auto=update). Con una base que ya tiene datos no hace nada.
-// Se apaga con app.datos-iniciales.habilitado=false (lo hace el perfil h2 de los tests).
+// Carga los datos iniciales si la base está vacía
 @Component
 public class DatosIniciales implements ApplicationRunner {
 

@@ -25,8 +25,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
-// GET es público (ver SecurityConfig): el local es uno solo (la primera sucursal activa, igual que
-// al crear un pedido). Lo usa el carrito para "¿Cómo llegar?" y el aviso de local cerrado.
 @RestController
 @RequestMapping("/local")
 @RequiredArgsConstructor
@@ -46,8 +44,6 @@ public class LocalController {
         return ResponseEntity.ok(aRespuesta(local()));
     }
 
-    // Artículo más vendido del último año (pedidos no cancelados) entre los que hoy están a la venta,
-    // para la etiqueta "La más pedida" del catálogo. Público como el resto del menú; sin ventas, 204.
     @GetMapping("/mas-pedido")
     @Transactional(readOnly = true)
     public ResponseEntity<MasPedidoResponse> masPedido() {
@@ -67,8 +63,6 @@ public class LocalController {
         return Boolean.TRUE.equals(articulo.getActivo()) && !Boolean.FALSE.equals(articulo.getEsVendible());
     }
 
-    // Interruptor del panel de Administración: abre el local fuera de horario (o lo devuelve a
-    // su horario normal). Queda guardado hasta que el administrador lo cambie.
     @PutMapping("/abierto-manual")
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional

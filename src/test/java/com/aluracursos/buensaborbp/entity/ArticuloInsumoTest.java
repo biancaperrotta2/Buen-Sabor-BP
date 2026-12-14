@@ -12,9 +12,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-// calcularPrecioVenta() fue el centro del bloque 2 de bugs (2026-09-21): el formulario viejo
-// mandaba siempre margen=0, lo que pisaba en silencio cualquier precio manual cargado. Ver
-// CLAUDE.md, "Margen AND precio de venta both required".
 class ArticuloInsumoTest {
 
     private static ArticuloInsumo.ArticuloInsumoBuilder<?, ?> base() {
@@ -102,10 +99,10 @@ class ArticuloInsumoTest {
         void convierteAUnidadBase() {
             ArticuloInsumo insumo = base().precioVenta(BigDecimal.TEN)
                     .unidadMedidaEnum(UnidadMedidaEnum.GR)
-                    .stockActual(1.0) // 1 kg disponible, GR.getFactor() = 0.001
+                    .stockActual(1.0)
                     .build();
 
-            insumo.reservarStock(500, "Receta"); // 500 gr = 0.5 kg
+            insumo.reservarStock(500, "Receta");
 
             assertThat(insumo.getStockReservado()).isEqualTo(0.5);
         }
@@ -194,10 +191,6 @@ class ArticuloInsumoTest {
         }
     }
 
-    // Inversa de convertirACantidadBase (ya probado indirectamente vía reservarStock arriba):
-    // de la unidad base al valor en la unidad elegida. Usada por ArticuloInsumoServiceImpl
-    // para mostrar/recibir el stock en la unidad que el admin tiene seleccionada (ver
-    // ArticuloInsumoServiceImplTest, "actualiza stock").
     @Nested
     @DisplayName("convertirDesdeCantidadBase")
     class ConvertirDesdeCantidadBase {

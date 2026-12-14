@@ -17,7 +17,6 @@ public record ArticuloInsumoFullResponse(
     CategoriaFullResponse categoria,
     UnidadMedidaResponse unidadMedida,
     String imagenUrl,
-    // Diálogo de detalle (figura 66): semáforo de stock y última modificación.
     NivelStock nivelStock,
     java.time.LocalDateTime fechaModificacion
 ) {}

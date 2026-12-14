@@ -30,11 +30,11 @@ public class ImagenPromocionServiceImpl extends BaseServiceImpl<ImagenPromocion,
         this.cloudinary = cloudinary;
     }
 
+    // Método para subir imagen
     @Override
     @Transactional
     public ImagenPromocionResponse subirImagen(MultipartFile archivo) {
         try {
-            // Subida a la nube en carpeta específica
             Map uploadResult = cloudinary.uploader().upload(archivo.getBytes(), 
                 ObjectUtils.asMap("folder", "buensabor/promociones"));
 
@@ -53,6 +53,7 @@ public class ImagenPromocionServiceImpl extends BaseServiceImpl<ImagenPromocion,
         }
     }
 
+    // Método para eliminar imagen
     @Override
     @Transactional
     public void eliminarImagen(Long id) {
@@ -60,16 +61,15 @@ public class ImagenPromocionServiceImpl extends BaseServiceImpl<ImagenPromocion,
             .orElseThrow(() -> new EntityNotFoundException("Imagen de promoción no encontrada"));
 
         try {
-            // 1. Borrar de la nube
             cloudinary.uploader().destroy(img.getDenominacion(), ObjectUtils.emptyMap());
             
-            // 2. Borrar de la BD
             repository.delete(img);
         } catch (IOException e) {
             throw new RuntimeException("No se pudo eliminar la imagen de la nube");
         }
     }
 
+    // Método para buscar por promocion
     @Override
     @Transactional(readOnly = true)
     public List<ImagenPromocionResponse> buscarPorPromocion(Long promocionId) {

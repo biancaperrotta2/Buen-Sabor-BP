@@ -49,28 +49,20 @@ public class Pedido {
 
     private BigDecimal gastosEnvio;
 
-    // Monto (no porcentaje) del 10% que se descuenta cuando el pedido es TAKE_AWAY.
-    // Null si es DELIVERY, donde no aplica descuento.
     private BigDecimal descuento;
 
     private String aclaracionDomicilio;
 
-    // Pedido de cocina del cliente (ej. "sin cebolla"); lo ven cocina y caja. La
-    // aclaración del domicilio (timbre, piso) va aparte, para el repartidor.
     @Column(length = 255)
     private String aclaraciones;
 
-    // Lo escribe el cajero al rechazar el pedido; el cliente lo ve en "Mis pedidos".
     @Column(length = 255)
     private String motivoCancelacion;
 
-    // Pago con criptomonedas (CoinGate): id de la orden en CoinGate, link de pago y el token que
-    // mandamos al crearla y que CoinGate devuelve en cada aviso (así sabemos que es genuino).
     private Long idOrdenCripto;
     private String urlPagoCripto;
     private String tokenPagoCripto;
 
-    // Cuándo quedó pagado (sección Pago del diálogo de Órdenes). Se completa solo al pasar a PAGADO.
     private java.time.LocalDateTime fechaPago;
 
     @Builder.Default
@@ -85,7 +77,6 @@ public class Pedido {
                 .pedido(this).estado(estadoNuevo).fecha(java.time.LocalDateTime.now()).usuario(usuario).build());
     }
 
-    // Cubre todos los caminos que marcan el pago (webhook, verificación, cobro en efectivo, cripto).
     @PrePersist
     @PreUpdate
     void completarFechaPago() {
@@ -94,13 +85,9 @@ public class Pedido {
         }
     }
 
-    // Se rechazó un pedido cobrado por Mercado Pago y MP no aceptó el reintegro automático: el
-    // cajero tiene que devolverlo desde el panel de MP. Sigue PAGADO hasta que se devuelva.
     @Builder.Default
     private Boolean reintegroPendiente = false;
 
-    // El pedido se canceló y el cliente todavía no vio el aviso en la app (enunciado: "el sistema
-    // envía un mensaje al cliente indicando que su orden ha sido cancelada").
     @Builder.Default
     @Column(nullable = false)
     @org.hibernate.annotations.ColumnDefault("false")
@@ -113,8 +100,6 @@ public class Pedido {
     @JoinColumn(name = "factura_id")
     private Factura factura;
 
-    // El pago se confirma (webhook de Mercado Pago) mucho antes de que exista la Factura
-    // (que recién se genera al marcar el pedido ENTREGADO), por eso el dato de pago vive acá.
     @OneToOne(cascade = CascadeType.ALL)
     @JoinColumn(name = "detalle_mercado_pago_id")
     private DetalleMercadoPago detalleMercadoPago;
@@ -131,23 +116,15 @@ public class Pedido {
     @JoinColumn(name = "cliente_id")
     private Cliente cliente;
 
-    // Se asigna cuando un REPARTIDOR toma el pedido (ver PedidoServiceImpl.tomarPedido);
-    // null hasta ese momento y para pedidos que son TAKE_AWAY.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "repartidor_id")
     private Empleado repartidor;
 
-    // Guarda el domicilio textual del momento del pedido
     private String domicilioSnapshot;
 
-    // Coordenadas del domicilio al momento del pedido (para el mapa de Órdenes y del repartidor);
-    // copiadas como el texto, así editar la dirección después no cambia pedidos ya hechos.
     private Double latitudEntrega;
     private Double longitudEntrega;
 
-    // === MÉTODOS ===
-
-    // Retiro en el local: 10% de descuento sobre el subtotal de productos (política del negocio).
     private static final BigDecimal PORCENTAJE_DESCUENTO_RETIRO_LOCAL = new BigDecimal("0.10");
 
     public void calcularTotal() {
@@ -177,8 +154,6 @@ public class Pedido {
         this.total = total;
     }
 
-    // El cocinero demora el pedido: pospone la hora estimada de entrega 10 minutos.
-    // Se puede llamar más de una vez si se vuelve a demorar (acumula).
     public void demorar() {
         if (horaEstimadaFinalizacion != null) {
             this.horaEstimadaFinalizacion = horaEstimadaFinalizacion.plusMinutes(10);

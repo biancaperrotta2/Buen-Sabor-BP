@@ -14,9 +14,6 @@ import org.springframework.web.bind.annotation.*;
 import java.math.BigDecimal;
 import java.util.Set;
 
-// Página de pago de la pasarela cripto simulada. Solo existe con cripto.proveedor=simulado.
-// La usa el dueño del pedido (o un admin): ve la orden y simula que pagó o que la orden venció.
-// Después de simular, se avisa al pedido igual que lo haría el webhook de una pasarela real.
 @RestController
 @RequestMapping("/pagos-cripto-simulado")
 @RequiredArgsConstructor
@@ -56,7 +53,6 @@ public class PagoCriptoSimuladoController {
         return ResponseEntity.ok(aRespuesta(avisar(pasarela.simular(id, "expired", null))));
     }
 
-    // Igual que el aviso de CoinGate: el pedido valida el token y vuelve a consultar la orden.
     private OrdenCriptoSimulada avisar(OrdenCriptoSimulada orden) {
         pedidoService.procesarAvisoCripto(orden.getId(), orden.getIdPedido().toString(), orden.getToken());
         return orden;

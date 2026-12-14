@@ -21,8 +21,7 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-// Maneja en un solo lugar los errores que hoy escapan sin formato (o se traducen mal, como el
-// AccessDeniedException que sin este handler termina devolviendo un 403 con body vacío).
+// Manejo de errores
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -38,16 +37,12 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.CONFLICT, ex.getMessage(), request);
     }
 
-    // Violación de constraint en BD (usuario/email duplicado, FK inexistente, etc.). No se expone
-    // el detalle SQL crudo al cliente, solo se informa el conflicto.
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiError> handleDataIntegrityViolation(DataIntegrityViolationException ex, HttpServletRequest request) {
         log.warn("Violación de integridad de datos en {}: {}", request.getRequestURI(), ex.getMostSpecificCause().getMessage());
         return build(HttpStatus.CONFLICT, "El recurso ya existe o viola una restricción de datos", request);
     }
 
-    // @Valid en el @RequestBody falló: devolvemos qué campo está mal y por qué,
-    // para que el frontend pueda marcar cada input en vez de mostrar un mensaje genérico.
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiValidationError> handleValidation(MethodArgumentNotValidException ex, HttpServletRequest request) {
         Map<String, String> errores = new LinkedHashMap<>();
@@ -74,9 +69,6 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, "Solicitud inválida: " + ex.getMessage(), request);
     }
 
-    // Cubre, entre otros, el login fallido (AuthenticationManager.authenticate en AuthController).
-    // Mensaje genérico a propósito: no distinguir "usuario no existe" de "password incorrecta"
-    // evita que alguien pueda enumerar usuarios registrados probando contra el login.
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ApiError> handleAuthentication(AuthenticationException ex, HttpServletRequest request) {
         return build(HttpStatus.UNAUTHORIZED, "Usuario o contraseña incorrectos", request);
@@ -88,14 +80,11 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_GATEWAY, ex.getMessage(), request);
     }
 
-    // Se dispara antes de llegar al controller cuando el archivo pasa el límite de spring.servlet.multipart.
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ApiError> handleArchivoDemasiadoGrande(MaxUploadSizeExceededException ex, HttpServletRequest request) {
         return build(HttpStatus.BAD_REQUEST, "Solicitud inválida: La imagen supera el máximo de 5 MB", request);
     }
 
-    // Solo se lanza después de verificar la credencial, así que no permite descubrir qué cuentas
-    // existen ni cuáles están desactivadas sin conocer la contraseña.
     @ExceptionHandler(CuentaDesactivadaException.class)
     public ResponseEntity<ApiError> handleCuentaDesactivada(CuentaDesactivadaException ex, HttpServletRequest request) {
         return build(HttpStatus.FORBIDDEN, ex.getMessage(), request);
@@ -106,7 +95,6 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage(), request);
     }
 
-    // AccessDeniedException lanzada por un @PreAuthorize que falla dentro de un controller.
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiError> handleAccessDenied(AccessDeniedException ex, HttpServletRequest request) {
         return build(HttpStatus.FORBIDDEN, "No tenés permisos para realizar esta acción", request);

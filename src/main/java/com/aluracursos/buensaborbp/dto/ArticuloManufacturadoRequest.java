@@ -11,15 +11,10 @@ public record ArticuloManufacturadoRequest(
     @NotBlank(message = "La denominación es obligatoria")
     String denominacion,
 
-    // Un semielaborado (ej. masa de pizza) tiene stock propio, que se prepara en lote y se
-    // consume de a poco; un plato final no lleva stock propio (cascada a sus componentes),
-    // así que estos cuatro solo son relevantes cuando esSemielaborado=true (ver el service).
-    // Un plato final siempre se vende por UNIDAD, así que unidadMedida se ignora si esto es false.
     Boolean esSemielaborado,
 
     UnidadMedidaEnum unidadMedida,
 
-    // Ignorado para un semielaborado: su stock es la suma de sus lotes (ExistenciaSemielaborado).
     @PositiveOrZero(message = "El stock actual no puede ser negativo")
     Double stockActual,
 
@@ -32,12 +27,10 @@ public record ArticuloManufacturadoRequest(
     @NotBlank(message = "La descripción es obligatoria")
     String descripcion,
 
-    // Obligatorio (> 0) solo para un plato final; un semielaborado no se vende (ver el service).
     BigDecimal precioVenta,
 
-    Integer tiempoEstimado, // calculado en back pero se muestra
+    Integer tiempoEstimado,
 
-    // Obligatoria solo para un plato final.
     String preparacion,
 
     CategoriaRequest categoria,

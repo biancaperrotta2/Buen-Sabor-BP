@@ -41,7 +41,7 @@ class TiempoEstimadoPedidoTest {
     private final ArticuloManufacturado hamburguesa = plato("Hamburguesa", 10);
     private final ArticuloInsumo gaseosa = ArticuloInsumo.builder()
             .nombre("Gaseosa").precioVenta(BigDecimal.ONE).unidadMedidaEnum(UnidadMedidaEnum.UNIDAD)
-            .tiempoEstimadoMinutos(5) // un insumo no se cocina: no debe sumar aunque tenga tiempo
+            .tiempoEstimadoMinutos(5)
             .build();
 
     @BeforeEach
@@ -82,7 +82,6 @@ class TiempoEstimadoPedidoTest {
 
     @Test
     void sumaLaCocinaDivididaPorCocinerosYDelivery() {
-        // En cocina: 2 pizzas (30) + 1 hamburguesa (10) = 40 min, entre 3 cocineros = 13,3 -> 14.
         enCocina(List.of(pedido(1L, TipoEnvio.TAKE_AWAY, pizza, 2), pedido(2L, TipoEnvio.DELIVERY, hamburguesa, 1)), 3);
         Pedido actual = pedido(null, TipoEnvio.DELIVERY, hamburguesa, 1);
 
@@ -98,7 +97,6 @@ class TiempoEstimadoPedidoTest {
         combo.getPromocionDetalle().add(PromocionDetalle.builder().articulos(hamburguesa).cantidad(2).articuloPromocion(combo).build());
         combo.getPromocionDetalle().add(PromocionDetalle.builder().articulos(gaseosa).cantidad(2).articuloPromocion(combo).build());
 
-        // 2 combos x (2 hamburguesas de 10) = 40.
         assertThat(tiempo.minutosTotales(pedido(null, TipoEnvio.TAKE_AWAY, combo, 2))).isEqualTo(40);
     }
 
@@ -117,7 +115,6 @@ class TiempoEstimadoPedidoTest {
         when(articuloRepository.findAllById(org.mockito.ArgumentMatchers.anyIterable())).thenReturn(List.of(pizza, hamburguesa));
         enCocina(List.of(), 1);
 
-        // 2 pizzas (30) + 1 hamburguesa (10) + delivery (10) = 50 min.
         LocalTime hora = tiempo.estimar(java.util.Map.of(1L, 2, 2L, 1), TipoEnvio.DELIVERY, LocalTime.of(20, 0));
 
         assertThat(hora).isEqualTo(LocalTime.of(20, 50));

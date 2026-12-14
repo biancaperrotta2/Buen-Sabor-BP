@@ -26,8 +26,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-// Lotes de semielaborado: preparar descuenta insumos según la receta (escrita para 1 unidad del
-// semielaborado), corregir o borrar un lote sin usar devuelve la diferencia, y un vencido se da de baja.
 @ExtendWith(MockitoExtension.class)
 class ExistenciaSemielaboradoServiceTest {
 
@@ -41,11 +39,9 @@ class ExistenciaSemielaboradoServiceTest {
     @BeforeEach
     void setUp() {
         service = new ExistenciaSemielaboradoService(manufacturadoRepository, existenciaRepository);
-        // Harina en Gramos: stock guardado en kg (base). 10 kg disponibles, cuesta $2000 el kg.
         harina = ArticuloInsumo.builder().id(5L).nombre("Harina 000").unidadMedidaEnum(UnidadMedidaEnum.GR)
                 .precioVenta(BigDecimal.ONE).precioCosto(BigDecimal.valueOf(2000))
                 .stockActual(10.0).stockMinimo(1.0).stockMaximo(20.0).stockReservado(0.0).build();
-        // Masa en Kilos: 1 kg de masa lleva 600 g de harina.
         masa = ArticuloManufacturado.builder().id(30L).nombre("Masa de pizza").unidadMedidaEnum(UnidadMedidaEnum.KG)
                 .precioVenta(BigDecimal.ZERO).descripcion("d").preparacion("").esSemielaborado(true)
                 .stockActual(0.0).stockMinimo(1.0).stockMaximo(20.0).stockReservado(0.0)
@@ -73,7 +69,7 @@ class ExistenciaSemielaboradoServiceTest {
         assertThat(harina.getStockActual()).isEqualTo(7.0);
         assertThat(masa.getStockActual()).isEqualTo(5.0);
         assertThat(r.estado()).isEqualTo("VIGENTE");
-        assertThat(r.costoUnitario()).isEqualByComparingTo("1200"); // 0,6 kg × $2000
+        assertThat(r.costoUnitario()).isEqualByComparingTo("1200");
         verify(manufacturadoRepository).save(masa);
     }
 

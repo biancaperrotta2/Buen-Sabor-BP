@@ -6,9 +6,6 @@ import lombok.*;
 
 import java.time.LocalDateTime;
 
-// Cada cambio de estado de un pedido: qué estado, cuándo y quién (enunciado, diálogo de Órdenes
-// y Cocina, sección "Estado de la orden": Estado / Actualizado el / Actualizado por). Se registra
-// desde el 2026-11-24; los pedidos anteriores no tienen historial.
 @Entity
 @Data
 @AllArgsConstructor
@@ -32,7 +29,6 @@ public class HistorialEstadoPedido {
     @Column(nullable = false)
     private LocalDateTime fecha;
 
-    // Nombre del empleado o cliente que lo cambió; "Sistema" si fue automático (ej. pago vencido).
     @Column(nullable = false)
     private String usuario;
 }

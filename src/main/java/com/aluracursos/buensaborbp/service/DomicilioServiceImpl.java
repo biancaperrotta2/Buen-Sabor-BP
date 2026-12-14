@@ -29,8 +29,7 @@ public class DomicilioServiceImpl extends BaseServiceImpl<Domicilio, Long> imple
         this.ciudadRepository = ciudadRepository;
     }
 
-    //IMPLEMENTACION DE METODOS:
-    //metodo para crear un nuevo domicilio
+    // Método para crear domicilio
     @Override
     @Transactional
     public DomicilioFullResponse crearDomicilio(DomicilioRequest request) {
@@ -45,7 +44,7 @@ public class DomicilioServiceImpl extends BaseServiceImpl<Domicilio, Long> imple
         return domicilioMapper.toFullResponse(domicilioRepository.save(domicilio));
     }
 
-    //actualizar domicilio
+    // Método para actualizar domicilio
     @Override
     @Transactional
     public DomicilioFullResponse actualizarDomicilio(Long id, DomicilioRequest request) {
@@ -62,7 +61,7 @@ public class DomicilioServiceImpl extends BaseServiceImpl<Domicilio, Long> imple
         return domicilioMapper.toFullResponse(domicilioRepository.save(existente));
     }
 
-    //mostrar todos los domicilios
+    // Método para mostrar domicilios
     @Override
     public List<DomicilioBaseResponse> mostrarDomicilios(){
         return domicilioRepository.findAll()
@@ -71,7 +70,7 @@ public class DomicilioServiceImpl extends BaseServiceImpl<Domicilio, Long> imple
             .collect(Collectors.toList());
     }
 
-    //buscar domicilio por id?
+    // Método para buscar domicilio id
     @Override
     public DomicilioBaseResponse buscarDomicilioID(Long id){
         Domicilio entity = domicilioRepository.findById(id)
@@ -79,7 +78,7 @@ public class DomicilioServiceImpl extends BaseServiceImpl<Domicilio, Long> imple
             return domicilioMapper.toBaseResponse(entity);
     }
 
-    //eliminar domicilio
+    // Método para desactivar domicilio
     @Override 
     public void desactivarDomicilio(Long id){
         Domicilio domicilio = domicilioRepository.findById(id)

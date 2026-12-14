@@ -19,8 +19,6 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDate;
 import java.util.List;
 
-// Área de administración: reportes de venta y stock. Todo de solo lectura, JSON puro
-// (el front arma las tablas/gráficos/Excel con estos datos).
 @RestController
 @RequestMapping("/reportes")
 @RequiredArgsConstructor
@@ -63,7 +61,6 @@ public class ReporteController {
         return ResponseEntity.ok(reporteService.stockPorNivel(categoria, nivel));
     }
 
-    // Sección "Ventas del día": por defecto, hoy.
     @GetMapping("/ventas-dia")
     public ResponseEntity<com.aluracursos.buensaborbp.dto.VentasDiaResponse> ventasDia(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha) {

@@ -16,7 +16,6 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import com.aluracursos.buensaborbp.entity.Usuario;
 import org.springframework.web.bind.annotation.*;
 
-// Alta de empleados: la hace un ADMIN, no es autorregistro (a diferencia de /clientes/registro)
 @RestController
 @RequestMapping("/empleados")
 @RequiredArgsConstructor
@@ -51,7 +50,6 @@ public class EmpleadoController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> desactivar(@PathVariable Long id, @AuthenticationPrincipal Usuario actual) {
-        // Si el único admin se desactivara, nadie podría volver a activar cuentas desde la app.
         if (actual != null && id.equals(actual.getId_usuario())) {
             throw new IllegalArgumentException("No podés desactivar tu propia cuenta");
         }

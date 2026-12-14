@@ -24,8 +24,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-// Reglas del tipo de categoría (PRODUCTO / INSUMO): default PRODUCTO, una subcategoría
-// siempre hereda el tipo de su padre, y cambiar el tipo de un padre arrastra a sus hijas.
 @ExtendWith(MockitoExtension.class)
 class CategoriaServiceImplTest {
 

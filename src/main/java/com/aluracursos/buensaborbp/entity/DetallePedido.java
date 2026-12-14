@@ -31,7 +31,6 @@ public class DetallePedido {
     @JoinColumn(name = "articulo_id")
     private Articulo articulo;
 
-    //Metodos
     public void calcularSubtotal() {
         if (articulo != null && articulo.getPrecioVenta() != null) {
             this.subtotal = articulo.getPrecioVenta().multiply(BigDecimal.valueOf(cantidad));

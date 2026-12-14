@@ -5,8 +5,6 @@ import jakarta.validation.constraints.Positive;
 
 import java.time.LocalDate;
 
-// Alta o corrección de un lote de semielaborado. fechaElaboracion es opcional (por defecto hoy) y
-// se ignora al corregir; cantidad en la unidad del semielaborado.
 public record ExistenciaSemielaboradoRequest(
         LocalDate fechaElaboracion,
 

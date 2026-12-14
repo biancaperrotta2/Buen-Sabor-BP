@@ -9,5 +9,5 @@ public interface UsuarioService {
     Usuario guardar(Usuario usuario);
     Usuario actualizar(Long id, Usuario usuario);
     void eliminar(Long id);
-    Usuario buscarPorUsuario(String username); // Útil para cuando agregues seguridad
+    Usuario buscarPorUsuario(String username);
 }

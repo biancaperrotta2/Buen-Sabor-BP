@@ -30,15 +30,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// Primera prueba de integración real del proyecto (hasta ahora todo era unitario con Mockito,
-// ver "Automated tests" en CLAUDE.md): levanta el contexto completo de Spring contra el perfil
-// h2 (base en memoria, nunca tocada hasta ahora) y ejercita la cadena completa —
-// SecurityFilter (JWT real vía TokenService) + las reglas @PreAuthorize declarativas
-// (hasRole/hasAnyRole) + las dos reglas con lógica propia (PedidoSecurity.esDelCliente,
-// ClienteSecurity.esPropio) — end to end, tal como lo hace un browser real. Alcance elegido
-// con el usuario: representativo del mecanismo general (401/403/200) más cobertura completa
-// de las reglas custom, no un test por cada uno de los ~50 @PreAuthorize del proyecto (que en
-// su enorme mayoría son variaciones del mismo hasRole/hasAnyRole ya cubierto acá).
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @AutoConfigureMockMvc
 @ActiveProfiles("h2")
@@ -114,8 +105,6 @@ class PreAuthorizeIntegrationTest {
         void hasAnyRole_aceptaOtroRolListado() throws Exception {
             Empleado cajero = crearEmpleado("cajero1", Rol.CAJERO, true);
 
-            // /pedidos/cliente/{id} es hasAnyRole('ADMIN','CAJERO'); un cliente inexistente
-            // solo importa para el 200 (lista vacía), lo que se prueba acá es el rol.
             mockMvc.perform(get("/pedidos/cliente/999999").header("Authorization", "Bearer " + tokenDe(cajero)))
                     .andExpect(status().isOk());
         }
@@ -123,7 +112,7 @@ class PreAuthorizeIntegrationTest {
         @Test
         @DisplayName("Un token válido de una cuenta desactivada se trata como no autenticado (401)")
         void cuentaDesactivada_tokenValidoPeroTratadoComoNoAutenticado() throws Exception {
-            Empleado admin = crearEmpleado("admin2", Rol.ADMIN, false); // desactivado
+            Empleado admin = crearEmpleado("admin2", Rol.ADMIN, false);
 
             mockMvc.perform(get("/clientes").header("Authorization", "Bearer " + tokenDe(admin)))
                     .andExpect(status().isUnauthorized());

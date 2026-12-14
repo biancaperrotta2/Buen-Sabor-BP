@@ -30,18 +30,21 @@ public class CiudadServiceImpl extends BaseServiceImpl<Ciudad, Long> implements 
         this.ciudadMapper = ciudadMapper;
     }
 
+    // Método para listar ciudades
     @Override
     @Transactional(readOnly = true)
     public List<CiudadResponse> getAll() {
         return ciudadMapper.toResponseList(ciudadRepository.findAll());
     }
 
+    // Método para listar por provincia
     @Override
     @Transactional(readOnly = true)
     public List<CiudadResponse> listarPorProvincia(Long provinciaId) {
         return ciudadMapper.toResponseList(ciudadRepository.findByProvinciaId(provinciaId));
     }
 
+    // Método para crear ciudad
     @Override
     @Transactional
     public CiudadResponse crearCiudad(CiudadRequest request) {
@@ -57,6 +60,7 @@ public class CiudadServiceImpl extends BaseServiceImpl<Ciudad, Long> implements 
         return ciudadMapper.toResponse(ciudadRepository.save(ciudad));
     }
 
+    // Método para actualizar costo envio
     @Override
     @Transactional
     public CiudadResponse actualizarCostoEnvio(Long id, BigDecimal costoEnvio) {

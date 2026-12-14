@@ -21,12 +21,14 @@ public class ProvinciaServiceImpl extends BaseServiceImpl<Provincia, Long> imple
         this.provinciaMapper = provinciaMapper;
     }
 
+    // Método para listar todas
     @Override
     @Transactional(readOnly = true)
     public List<ProvinciaResponse> listarTodas() {
         return provinciaMapper.toResponseList(provinciaRepository.findAll());
     }
 
+    // Método para crear provincia
     @Override
     @Transactional
     public ProvinciaResponse crearProvincia(ProvinciaRequest request) {

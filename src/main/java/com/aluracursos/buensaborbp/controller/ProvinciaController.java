@@ -20,13 +20,11 @@ public class ProvinciaController {
         this.provinciaService = provinciaService;
     }
 
-    // CUALQUIERA (Cliente o Admin) puede ver las provincias para registrarse
     @GetMapping
     public ResponseEntity<List<ProvinciaResponse>> getAll() {
         return ResponseEntity.ok(provinciaService.listarTodas());
     }
 
-    // SOLO EL ADMIN puede agregar nuevas provincias
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')") 
     public ResponseEntity<ProvinciaResponse> create(@Valid @RequestBody ProvinciaRequest request) {

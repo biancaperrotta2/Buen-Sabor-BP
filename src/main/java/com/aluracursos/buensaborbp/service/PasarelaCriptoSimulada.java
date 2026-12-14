@@ -12,10 +12,7 @@ import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.Set;
 
-// Pasarela cripto simulada (por defecto). Las registraciones a los sandbox de CoinGate y
-// NOWPayments no estaban disponibles, así que la usuaria eligió simularla: guarda la orden como
-// lo haría la pasarela y su página de pago (frontend /pago/cripto-simulado/{id}) tiene botones
-// para simular el pago aprobado o vencido. No mueve dinero.
+// Pago con cripto simulado (para la demo)
 @Component
 @ConditionalOnProperty(name = "cripto.proveedor", havingValue = "simulado", matchIfMissing = true)
 public class PasarelaCriptoSimulada implements PasarelaCripto {
@@ -31,6 +28,7 @@ public class PasarelaCriptoSimulada implements PasarelaCripto {
         this.urlPago = urlPago;
     }
 
+    // Método para crear orden
     @Override
     @Transactional
     public OrdenCripto crearOrden(Map<String, String> campos) {
@@ -47,13 +45,13 @@ public class PasarelaCriptoSimulada implements PasarelaCripto {
         return aOrden(orden);
     }
 
+    // Método para obtener orden
     @Override
     @Transactional(readOnly = true)
     public OrdenCripto obtenerOrden(Long idOrden) {
         return aOrden(buscar(idOrden));
     }
 
-    // Lo que hace el cliente en la página de pago simulada. Devuelve la orden ya actualizada.
     @Transactional
     public OrdenCriptoSimulada simular(Long idOrden, String nuevoEstado, String moneda) {
         OrdenCriptoSimulada orden = buscar(idOrden);
@@ -67,6 +65,7 @@ public class PasarelaCriptoSimulada implements PasarelaCripto {
         return repository.save(orden);
     }
 
+    // Método para buscar orden
     @Transactional(readOnly = true)
     public OrdenCriptoSimulada buscar(Long idOrden) {
         return repository.findById(idOrden).orElseThrow(() -> new PagoInexistenteException(idOrden));

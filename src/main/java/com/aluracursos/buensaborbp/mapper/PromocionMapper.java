@@ -24,7 +24,6 @@ public interface PromocionMapper {
     @Mapping(target = "detalles", source = "promocionDetalle")
     PromocionFullResponse toFullResponse(Promocion promocion);
 
-    // Mapeo para los detalles individuales
     @Mapping(target = "idArticulo", source = "articulos.id")
     @Mapping(target = "nombreArticulo", source = "articulos.nombre")
     @Mapping(target = "precioUnitario", source = "articulos.precioVenta")

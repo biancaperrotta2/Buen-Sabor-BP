@@ -7,5 +7,5 @@ public record SucursalResponse(
     String nombre,
     LocalTime horarioApertura,
     LocalTime horarioCierre,
-    String direccionCompleta // Ej: "Av. Arístides Villanueva 123, Mendoza"
+    String direccionCompleta
 ) {}

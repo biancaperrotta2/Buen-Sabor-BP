@@ -11,8 +11,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-// Sección "Compras" del panel: compras a proveedores con varios insumos. Solo ADMIN (igual que
-// las existencias).
 @RestController
 @RequestMapping("/compras")
 @PreAuthorize("hasRole('ADMIN')")

@@ -17,8 +17,8 @@ import lombok.experimental.SuperBuilder;
 public class UnidadMedida extends Base {
 
     @Column(nullable = false, unique = true)
-    private String denominacion; // Ej: "Gramos", "Kilos", "Litros", "Unidad"
+    private String denominacion;
 
     @Column(nullable = false)
-    private String abreviatura; // Ej: "gr", "kg", "lt", "un"
+    private String abreviatura;
 }

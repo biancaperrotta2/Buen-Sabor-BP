@@ -5,8 +5,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-// Formulario de registro del cliente (historia #4, figura 6): Nombre completo, Teléfono, Email y
-// Contraseña. El nombre de usuario se genera a partir del email (se ingresa siempre con el email).
 public record RegistroClienteRequest(
         @NotBlank(message = "El nombre completo es obligatorio")
         @Size(max = 120, message = "El nombre completo no puede tener más de 120 caracteres")

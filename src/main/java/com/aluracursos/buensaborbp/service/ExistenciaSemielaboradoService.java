@@ -20,10 +20,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-// Lotes ("existencias") de un semielaborado. Preparar un lote descuenta de los insumos lo que
-// pide la receta (escrita para 1 unidad del semielaborado); corregir o borrar un lote que todavía
-// no se usó devuelve la diferencia. Un lote vencido no cuenta como stock y se puede dar de baja
-// (se tiró: no devuelve insumos).
 @Service
 public class ExistenciaSemielaboradoService {
 
@@ -36,6 +32,7 @@ public class ExistenciaSemielaboradoService {
         this.existenciaRepository = existenciaRepository;
     }
 
+    // Método para listar lotes
     @Transactional
     public List<ExistenciaSemielaboradoResponse> listar(Long semielaboradoId) {
         ArticuloManufacturado semi = buscarSemielaborado(semielaboradoId);
@@ -47,6 +44,7 @@ public class ExistenciaSemielaboradoService {
                 .toList();
     }
 
+    // Método para crear lote
     @Transactional
     public ExistenciaSemielaboradoResponse crear(Long semielaboradoId, ExistenciaSemielaboradoRequest request) {
         ArticuloManufacturado semi = buscarSemielaborado(semielaboradoId);
@@ -77,7 +75,7 @@ public class ExistenciaSemielaboradoService {
         return aResponse(lote, hoy);
     }
 
-    // Solo cantidad y vencimiento; la diferencia de cantidad se descuenta o se devuelve a los insumos.
+    // Método para editar lote
     @Transactional
     public ExistenciaSemielaboradoResponse editar(Long existenciaId, ExistenciaSemielaboradoRequest request) {
         ExistenciaSemielaborado lote = buscarLoteModificable(existenciaId);
@@ -100,6 +98,7 @@ public class ExistenciaSemielaboradoService {
         return aResponse(lote, hoy);
     }
 
+    // Método para eliminar lote
     @Transactional
     public void eliminar(Long existenciaId) {
         ExistenciaSemielaborado lote = buscarLoteModificable(existenciaId);
@@ -112,7 +111,7 @@ public class ExistenciaSemielaboradoService {
         manufacturadoRepository.save(semi);
     }
 
-    // Lote vencido que se tiró: deja de contar y no devuelve insumos.
+    // Método para descartar lote
     @Transactional
     public ExistenciaSemielaboradoResponse descartar(Long existenciaId) {
         ExistenciaSemielaborado lote = existenciaRepository.findById(existenciaId)
@@ -159,7 +158,6 @@ public class ExistenciaSemielaboradoService {
         }
     }
 
-    // Achicar o borrar un lote no puede dejar menos stock vigente que lo ya reservado por pedidos.
     private void exigirQueNoAfecteReservas(ArticuloManufacturado semi, ExistenciaSemielaborado lote,
                                            double cantidadNueva, LocalDate hoy) {
         if (!lote.estaVigente(hoy)) return;
@@ -172,8 +170,6 @@ public class ExistenciaSemielaboradoService {
         }
     }
 
-    // Descuenta de cada insumo la receta × cantidad. Primero verifica todos, para no dejar el
-    // descuento a medias si falta alguno.
     private void descontarInsumos(ArticuloManufacturado semi, double cantidad) {
         List<String> faltantes = new ArrayList<>();
         for (ArticuloManufacturadoDetalle detalle : semi.getArticuloManufacturadoDetalles()) {

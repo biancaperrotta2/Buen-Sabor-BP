@@ -23,13 +23,11 @@ public class PromocionController {
 
     private final PromocionService promocionService;
 
-    // Catálogo público: promociones vigentes (fecha/hora + activa) para el menú del cliente.
     @GetMapping
     public ResponseEntity<List<PromocionBaseResponse>> listarVigentes() {
         return ResponseEntity.ok(promocionService.listarParaMenu());
     }
 
-    // Para la tabla de admin: búsqueda + paginado + orden, activas e inactivas por igual.
     @GetMapping("/admin")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<PageResponse<PromocionBaseResponse>> listarAdmin(
@@ -56,7 +54,6 @@ public class PromocionController {
         return ResponseEntity.ok(promocionService.actualizarPromocion(id, request));
     }
 
-    // Baja lógica: alterna activo/inactivo (no hay borrado físico, mismo patrón que el resto del admin).
     @PatchMapping("/{id}/habilitar")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> cambiarEstadoHabilitacion(@PathVariable Long id) {

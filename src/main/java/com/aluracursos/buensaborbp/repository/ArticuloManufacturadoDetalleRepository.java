@@ -7,7 +7,5 @@ import java.util.List;
 
 public interface ArticuloManufacturadoDetalleRepository extends JpaRepository<ArticuloManufacturadoDetalle, Long> {
 
-    // Recetas que usan un artículo como ingrediente (ver ArticuloInsumoServiceImpl.update:
-    // al cambiar la unidad del insumo, estas cantidades se convierten).
     List<ArticuloManufacturadoDetalle> findByComponente_Id(Long componenteId);
 }

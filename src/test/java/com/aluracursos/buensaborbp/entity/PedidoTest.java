@@ -15,9 +15,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-// Pedido.calcularTotal() es la fórmula que ve el cliente en el carrito y la que factura el
-// negocio; un error acá afecta cada pedido. Corregido en la sesión del 2026-09-23 (el carrito
-// mostraba un envío fijo de $1000 en vez de este cálculo real) — ver CLAUDE.md.
 class PedidoTest {
 
     private static ArticuloInsumo insumo(String nombre, double precioVenta, double stockActual, double stockMaximo) {
@@ -97,7 +94,6 @@ class PedidoTest {
 
             pedido.calcularTotal();
 
-            // subtotal = 20000 + 6000 = 26000; descuento 10% = 2600; total = 23400
             assertThat(pedido.getDescuento()).isEqualByComparingTo("2600");
             assertThat(pedido.getTotal()).isEqualByComparingTo("23400");
         }
@@ -218,7 +214,7 @@ class PedidoTest {
         @DisplayName("Suma el precio de costo de cada artículo por su cantidad")
         void sumaCostoPorCantidad() {
             Pedido pedido = pedidoConDetalles(TipoEnvio.TAKE_AWAY);
-            detalle(pedido, insumo("Pizza", 10000, 5, 20), 2); // precioCosto = 5000
+            detalle(pedido, insumo("Pizza", 10000, 5, 20), 2);
 
             pedido.calcularCostoTotal();
 

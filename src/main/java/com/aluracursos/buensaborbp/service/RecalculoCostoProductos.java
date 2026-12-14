@@ -11,11 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
-// ArticuloManufacturado.precioCosto se guarda (lo leen tablas, ganancia y reportes), así que hay
-// que recalcularlo cuando cambia el costo o la unidad de un ingrediente; si no, queda con el
-// valor del día en que se guardó el producto. Si el producto recalculado es un semielaborado,
-// sigue hacia los productos que lo usan. No toca promociones ni el costo de pedidos ya hechos
-// (decisión del usuario: un pedido conserva el costo del momento en que se vendió).
+// Recalcula el costo de los productos cuando cambia un insumo
 @Component
 public class RecalculoCostoProductos {
 
@@ -28,6 +24,7 @@ public class RecalculoCostoProductos {
         this.manufacturadoRepository = manufacturadoRepository;
     }
 
+    // Método para recalcular productos que usan
     public void recalcularProductosQueUsan(Long articuloId) {
         recalcular(articuloId, new HashSet<>());
     }

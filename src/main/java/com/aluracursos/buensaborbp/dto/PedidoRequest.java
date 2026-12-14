@@ -5,10 +5,6 @@ import com.aluracursos.buensaborbp.entity.Enums.TipoEnvio;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-// El pedido ya no recibe el detalle de artículos en el body: se arma a partir del
-// carrito persistido del cliente autenticado (ver CarritoController / Carrito).
-// idDomicilio solo es obligatorio para DELIVERY (validado en PedidoServiceImpl,
-// no acá con @NotNull) — un retiro en el local no necesita una dirección.
 public record PedidoRequest(
     @NotNull(message = "El tipo de envío es obligatorio")
     TipoEnvio tipoEnvio,

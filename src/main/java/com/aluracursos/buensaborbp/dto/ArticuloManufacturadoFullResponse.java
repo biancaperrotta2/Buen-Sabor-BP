@@ -13,20 +13,17 @@ public record ArticuloManufacturadoFullResponse(
         Double stockMinimo,
         Double stockMaximo,
         BigDecimal precioVenta,
-        BigDecimal precioCosto, // calculado en el back
-        BigDecimal ganancia,    // también calculado en el back
+        BigDecimal precioCosto,
+        BigDecimal ganancia,
         String preparacion,
         CategoriaFullResponse categoria,
         List<ImagenArticuloResponse> imagenes,
         List<ArticuloManufacturadoDetalleResponse> detalles,
-        // Para semielaborados (detalle y formulario): su unidad (Kilos/Litros/Unidad) y si está activo.
         String unidadMedida,
         String unidadAbreviatura,
         Boolean activo,
-        // Diálogo de detalle (figura 53): "Stock suficiente" o "Sin stock" y la última modificación.
         Boolean disponible,
         java.time.LocalDateTime fechaModificacion,
-        // Color de disponibilidad según el peor ingrediente (null = sin receta).
         NivelStock nivelStock
 ) {
 }

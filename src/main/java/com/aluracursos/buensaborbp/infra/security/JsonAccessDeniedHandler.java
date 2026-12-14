@@ -13,9 +13,6 @@ import org.springframework.stereotype.Component;
 import java.io.IOException;
 import java.time.LocalDateTime;
 
-// Se dispara cuando authorizeHttpRequests() rechaza una request autenticada pero sin el rol
-// requerido, antes de llegar al DispatcherServlet. El AccessDeniedException que lanza un
-// @PreAuthorize dentro de un controller lo maneja en cambio GlobalExceptionHandler.
 @Component
 public class JsonAccessDeniedHandler implements AccessDeniedHandler {
 

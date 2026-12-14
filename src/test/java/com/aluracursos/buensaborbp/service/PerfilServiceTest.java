@@ -31,8 +31,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
-// "Mi perfil": datos del cliente, teléfono del empleado, email y contraseña con la contraseña
-// actual (o un idToken de Firebase si la reseteó por ahí), y la cuenta espejo de Firebase al día.
 @ExtendWith(MockitoExtension.class)
 class PerfilServiceTest {
 
@@ -181,8 +179,6 @@ class PerfilServiceTest {
         service.cambiarContrasena(10L, new ContrasenaRequest("deFirebase1", "nueva456", "nueva456", "token-ana"));
         assertThat(encoder.matches("nueva456", cliente.getPassword())).isTrue();
     }
-
-    // ---------- Eliminar cuenta ----------
 
     @Test
     @DisplayName("Eliminar cuenta: un cliente sin pedidos en curso queda desactivado")

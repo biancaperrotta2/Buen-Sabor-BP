@@ -53,18 +53,12 @@ public class ArticuloManufacturadoServiceImpl extends BaseServiceImpl<ArticuloMa
         this.recalculoCostoProductos = recalculoCostoProductos;
     }
 
-    /**
-     * MÉTODO CLAVE PARA EL ECOMMERCE:
-     * Verifica si hay ingredientes suficientes para preparar una cantidad X de un plato.
-     */
+    // Método para verificar stock para venta
     @Override
     public Boolean verificarStockParaVenta(Long manufacturadoId, Integer cantidadDeseada) {
-        // Buscamos el plato con su receta (detalles)
         ArticuloManufacturado plato = manufacturadoRepository.findById(manufacturadoId)
                 .orElseThrow(() -> new EntityNotFoundException("No se encontró el plato ID: " + manufacturadoId));
 
-        // Recorremos la receta; cada componente puede ser un insumo o un semielaborado,
-        // ambos con stock propio (a diferencia de un plato final, que nunca lo tiene).
         return plato.getArticuloManufacturadoDetalles().stream().allMatch(detalle -> {
             double cantidadNecesaria = detalle.getCantidad() * cantidadDeseada;
             Articulo componente = detalle.getComponente();
@@ -91,8 +85,6 @@ public class ArticuloManufacturadoServiceImpl extends BaseServiceImpl<ArticuloMa
 
             boolean esInsumo = componente instanceof ArticuloInsumo;
             boolean esSemielaboradoValido = componente instanceof ArticuloManufacturado m && Boolean.TRUE.equals(m.getEsSemielaborado());
-            // La receta de un semielaborado lleva solo insumos (enunciado #23): al cargar un lote
-            // se descuentan de ellos.
             if (Boolean.TRUE.equals(manufacturado.getEsSemielaborado()) && !esInsumo) {
                 throw new IllegalArgumentException("El ingrediente '" + componente.getNombre()
                         + "' no es un insumo: la receta de un semielaborado solo puede llevar insumos");
@@ -111,13 +103,9 @@ public class ArticuloManufacturadoServiceImpl extends BaseServiceImpl<ArticuloMa
         return detalles;
     }
 
-    // esSemielaborado=true: necesita stock propio (mínimo y máximo obligatorios, actual
-    // arranca en 0 si no se manda). esSemielaborado=false: nunca tiene stock propio.
     private void aplicarConfiguracionStock(ArticuloManufacturado manufacturado, ArticuloManufacturadoRequest request) {
         boolean esSemielaborado = Boolean.TRUE.equals(request.esSemielaborado());
         manufacturado.setEsSemielaborado(esSemielaborado);
-        // Un semielaborado es un insumo interno para otras recetas, no algo que el cliente
-        // pueda pedir directamente (mismo criterio que ArticuloInsumo.esParaElaborar).
         manufacturado.setEsVendible(!esSemielaborado);
 
         if (esSemielaborado) {
@@ -127,8 +115,6 @@ public class ArticuloManufacturadoServiceImpl extends BaseServiceImpl<ArticuloMa
             if (request.stockMinimo() > request.stockMaximo()) {
                 throw new IllegalArgumentException("El stock mínimo no puede ser mayor que el máximo");
             }
-            // El stock actual no se toma del request: es la suma de los lotes vigentes (se carga
-            // con "Añadir existencia"). Un semielaborado nuevo arranca en 0.
             manufacturado.actualizarStockDesdeExistencias(java.time.LocalDate.now());
             if (manufacturado.getStockActual() == null) {
                 manufacturado.setStockActual(0.0);
@@ -142,10 +128,6 @@ public class ArticuloManufacturadoServiceImpl extends BaseServiceImpl<ArticuloMa
         }
     }
 
-    // Un plato final siempre se vende por unidad (no se compra/vende fraccionado, a
-    // diferencia de un insumo). Un semielaborado sí puede pesarse/medirse en KG/GR/etc.
-    // Un plato final necesita precio de venta (> 0) y preparación; un semielaborado no se vende,
-    // así que se guarda con precio 0 y la preparación es opcional.
     private void aplicarPrecioYPreparacion(ArticuloManufacturado manufacturado, ArticuloManufacturadoRequest request) {
         if (Boolean.TRUE.equals(manufacturado.getEsSemielaborado())) {
             manufacturado.setPrecioVenta(java.math.BigDecimal.ZERO);
@@ -161,9 +143,6 @@ public class ArticuloManufacturadoServiceImpl extends BaseServiceImpl<ArticuloMa
 
     private com.aluracursos.buensaborbp.entity.Enums.UnidadMedidaEnum unidadMedidaPara(ArticuloManufacturadoRequest request) {
         if (Boolean.TRUE.equals(request.esSemielaborado()) && request.unidadMedida() != null) {
-            // Solo unidades base (Kilos, Litros, Unidad): su costo se calcula por 1 unidad de su
-            // medida y, como ingrediente de un plato, se interpreta por unidad base. Con Gramos o
-            // Mililitros esos dos números no coincidirían.
             if (request.unidadMedida().getFactor() != 1.0) {
                 throw new IllegalArgumentException("Un semielaborado se mide en Kilos, Litros o Unidad (no en "
                         + request.unidadMedida().getDenominacion() + ")");
@@ -173,6 +152,7 @@ public class ArticuloManufacturadoServiceImpl extends BaseServiceImpl<ArticuloMa
         return com.aluracursos.buensaborbp.entity.Enums.UnidadMedidaEnum.UNIDAD;
     }
 
+    // Método para crear manufacturado
     @Override
     @Transactional
     public ArticuloManufacturadoFullResponse crearManufacturado(ArticuloManufacturadoRequest manufacturadoRequest) {
@@ -197,16 +177,12 @@ public class ArticuloManufacturadoServiceImpl extends BaseServiceImpl<ArticuloMa
 
         aplicarPrecioYPreparacion(manufacturado, manufacturadoRequest);
 
-        // Fotos al final: sincronizar puede borrar archivos de Cloudinary (irreversible), así que
-        // va después de todo lo que puede rechazar el guardado (categoría, costo, precio).
         imagenesArticulo.sincronizar(manufacturado, manufacturadoRequest.imagenes());
         manufacturado.marcarModificado();
         ArticuloManufacturado saved = manufacturadoRepository.save(manufacturado);
         return manufacturadoMapper.toFullResponse(saved);
     }
 
-    // Plato final -> categoría de Productos (se ve en el menú); semielaborado -> categoría de
-    // Semielaborados (es una preparación de la cocina, no se vende sola).
     private void validarTipoDeCategoria(ArticuloManufacturado manufacturado) {
         if (manufacturado.getCategoria() == null) return;
         boolean semielaborado = Boolean.TRUE.equals(manufacturado.getEsSemielaborado());
@@ -215,11 +191,9 @@ public class ArticuloManufacturadoServiceImpl extends BaseServiceImpl<ArticuloMa
                 semielaborado ? "un semielaborado" : "un producto");
     }
 
+    // Método para listar productos
     @Override
     public Page<ArticuloManufacturadoBaseResponse> getAll() {
-        // Lo consume solo el menú del cliente: antes traía también los productos desactivados y
-        // cortaba en los primeros 20.
-        // Sin los de categorías que no son públicas (historia #30).
         return new PageImpl<>(manufacturadoRepository.findByActivoTrueAndEsSemielaboradoFalseOrderByNombreAsc().stream()
                 .filter(p -> p.getCategoria() == null || p.getCategoria().esVisibleEnCatalogo())
                 .map(manufacturadoMapper::toBaseResponse)
@@ -238,8 +212,6 @@ public class ArticuloManufacturadoServiceImpl extends BaseServiceImpl<ArticuloMa
         return page.map(manufacturadoMapper::toBaseResponse);
     }
 
-    // Tabla de semielaborados. Recalcula el stock de cada uno antes de mostrarlo, para que un lote
-    // que venció desde la última vez deje de contar (y el semáforo de disponibilidad sea real).
     @Override
     @Transactional
     public PageResponse<com.aluracursos.buensaborbp.dto.SemielaboradoAdminResponse> getSemielaboradosAdmin(String busqueda, Pageable pageable) {
@@ -257,6 +229,7 @@ public class ArticuloManufacturadoServiceImpl extends BaseServiceImpl<ArticuloMa
         return page.map(manufacturadoMapper::toBaseResponse);
     }
 
+    // Método para buscar producto por id
     @Override
     @Transactional
     public ArticuloManufacturadoFullResponse getById(Long id) {
@@ -266,6 +239,7 @@ public class ArticuloManufacturadoServiceImpl extends BaseServiceImpl<ArticuloMa
         return manufacturadoMapper.toFullResponse(entity);
     }
 
+    // Método para actualizar producto
     @Override
     @Transactional
     public ArticuloManufacturadoFullResponse update(Long id, ArticuloManufacturadoRequest request) {
@@ -284,8 +258,6 @@ public class ArticuloManufacturadoServiceImpl extends BaseServiceImpl<ArticuloMa
         validarTipoDeCategoria(existing);
         existing.setUnidadMedidaEnum(unidadMedidaPara(request));
 
-        // null = "no se tocó la receta": el formulario del admin todavía no edita ingredientes y
-        // antes borraba la receta entera en cada edición.
         if (request.articuloManufacturadoDetalles() != null) {
             existing.getArticuloManufacturadoDetalles().clear();
             existing.getArticuloManufacturadoDetalles()
@@ -300,20 +272,18 @@ public class ArticuloManufacturadoServiceImpl extends BaseServiceImpl<ArticuloMa
         imagenesArticulo.sincronizar(existing, request.imagenes());
         existing.marcarModificado();
         ArticuloManufacturado saved = manufacturadoRepository.save(existing);
-        // Un semielaborado es ingrediente de otros productos: su costo nuevo tiene que llegarles.
         if (Boolean.TRUE.equals(saved.getEsSemielaborado())) {
             recalculoCostoProductos.recalcularProductosQueUsan(saved.getId());
         }
         return manufacturadoMapper.toFullResponse(saved);
     }
 
+    // Método para eliminar producto
     @Override
     @Transactional
     public void delete(Long id) {
         ArticuloManufacturado manufacturado = manufacturadoRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("No se encontró el manufacturado con ID: " + id));
-        // Borrar un semielaborado con lotes vigentes se llevaría puesto ese stock (y los insumos ya
-        // descontados para prepararlo) sin dejar rastro.
         if (Boolean.TRUE.equals(manufacturado.getEsSemielaborado())) {
             manufacturado.actualizarStockDesdeExistencias(java.time.LocalDate.now());
             if (manufacturado.getStockActual() != null && manufacturado.getStockActual() > 0) {

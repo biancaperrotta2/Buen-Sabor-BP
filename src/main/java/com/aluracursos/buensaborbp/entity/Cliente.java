@@ -12,7 +12,6 @@ import java.util.List;
 @NoArgsConstructor
 @SuperBuilder
 public class Cliente extends Usuario{
-    // Opcional: el registro (historia #4) no la pide.
     private LocalDate fechaNacimiento;
 
     @Builder.Default

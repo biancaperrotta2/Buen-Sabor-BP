@@ -10,9 +10,6 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 
-// "Ventas del día" del panel de administración. Una venta es un pedido ENTREGADO de esa fecha
-// (mismo criterio que el reporte de ingresos); los que siguen en curso y los cancelados se
-// informan aparte. ganancia = total vendido menos el costo de lo vendido.
 public record VentasDiaResponse(
         LocalDate fecha,
         long cantidadVentas,

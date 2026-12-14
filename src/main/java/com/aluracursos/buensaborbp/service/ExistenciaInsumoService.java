@@ -15,12 +15,6 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.List;
 
-// Compras ("existencias") de un insumo, registro simple elegido por la usuaria:
-// - cargar una compra suma su cantidad al stock actual;
-// - corregirla ajusta la diferencia; borrarla la descuenta;
-// - no se permite dejar el stock por debajo de lo reservado por pedidos en curso (ni negativo);
-// - el precio de costo del insumo pasa a ser el de la compra más reciente (y con él se
-//   recalculan su precio de venta, si tiene margen, y el costo de los productos que lo usan).
 @Service
 public class ExistenciaInsumoService {
 
@@ -36,6 +30,7 @@ public class ExistenciaInsumoService {
         this.recalculoCostoProductos = recalculoCostoProductos;
     }
 
+    // Método para listar compras de insumo
     @Transactional(readOnly = true)
     public List<ExistenciaInsumoResponse> listar(Long insumoId) {
         ArticuloInsumo insumo = buscarInsumo(insumoId);
@@ -45,14 +40,14 @@ public class ExistenciaInsumoService {
                 .toList();
     }
 
+    // Método para crear compra de insumo
     @Transactional
     public ExistenciaInsumoResponse crear(Long insumoId, ExistenciaInsumoRequest request) {
         ExistenciaInsumo compra = crearParaCompra(insumoId, request, null);
         return aResponse(compra.getInsumo(), compra, LocalDate.now());
     }
 
-    // Igual que crear, pero dejando la existencia asociada a una compra de varios insumos
-    // (sección "Compras"); compra puede ser null.
+    // Método para crear para compra
     @Transactional
     public ExistenciaInsumo crearParaCompra(Long insumoId, ExistenciaInsumoRequest request, com.aluracursos.buensaborbp.entity.Compra deCompra) {
         ArticuloInsumo insumo = buscarInsumo(insumoId);
@@ -73,6 +68,7 @@ public class ExistenciaInsumoService {
         return compra;
     }
 
+    // Método para editar compra de insumo
     @Transactional
     public ExistenciaInsumoResponse editar(Long existenciaId, ExistenciaInsumoRequest request) {
         ExistenciaInsumo compra = buscarExistencia(existenciaId);
@@ -91,6 +87,7 @@ public class ExistenciaInsumoService {
         return aResponse(insumo, compra, LocalDate.now());
     }
 
+    // Método para eliminar compra de insumo
     @Transactional
     public void eliminar(Long existenciaId) {
         ExistenciaInsumo compra = buscarExistencia(existenciaId);
@@ -100,8 +97,6 @@ public class ExistenciaInsumoService {
         existenciaRepository.flush();
         actualizarCosto(insumo);
     }
-
-    // ---------- auxiliares ----------
 
     private LocalDate validarFechas(ExistenciaInsumoRequest request) {
         LocalDate hoy = LocalDate.now();
@@ -115,7 +110,6 @@ public class ExistenciaInsumoService {
         return fechaCompra;
     }
 
-    // Suma (o resta) la diferencia al stock actual sin dejarlo por debajo de lo reservado.
     private void ajustarStock(ArticuloInsumo insumo, double diferenciaBase, String accion) {
         double nuevo = redondear(insumo.getStockActual() + diferenciaBase);
         double reservado = insumo.getStockReservado() == null ? 0 : insumo.getStockReservado();
@@ -130,9 +124,6 @@ public class ExistenciaInsumoService {
         insumo.setStockActual(nuevo);
     }
 
-    // Precio de costo = el de la compra más reciente (si no quedan compras, no se toca). Si
-    // cambia, se recalcula el precio de venta del insumo (cuando tiene margen) y el costo de los
-    // productos que lo usan.
     private void actualizarCosto(ArticuloInsumo insumo) {
         boolean cambioCosto = existenciaRepository.findFirstByInsumo_IdOrderByFechaCompraDescIdDesc(insumo.getId())
                 .map(ExistenciaInsumo::getCostoUnitario)

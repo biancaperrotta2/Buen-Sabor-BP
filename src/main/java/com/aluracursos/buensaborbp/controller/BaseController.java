@@ -7,7 +7,6 @@ import java.util.List;
 
 public abstract class BaseController<Request, BaseResponse, FullResponse, ID> {
 
-        // Estos métodos los implementará cada service concreto que herede de BaseServiceImpl
         protected abstract List<BaseResponse> getAll();
         protected abstract FullResponse getById(ID id);
         protected abstract FullResponse create(Request request);

@@ -23,10 +23,6 @@ public class ArticuloManufacturado extends Articulo{
     @Column(nullable = false)
     private String preparacion;
 
-    // Un semielaborado (ej. "masa de pizza") es un ArticuloManufacturado más: tiene receta
-    // propia (para costearlo) Y stock propio (se prepara en lote y se consume de a poco),
-    // a diferencia de un plato final, que nunca tiene stock propio y siempre cascada a sus
-    // componentes. Los campos de stock de abajo solo tienen sentido cuando esto es true.
     @Builder.Default
     @Column(nullable = false)
     private Boolean esSemielaborado = false;
@@ -42,8 +38,6 @@ public class ArticuloManufacturado extends Articulo{
     @OneToMany(mappedBy = "articuloManufacturado", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ArticuloManufacturadoDetalle> articuloManufacturadoDetalles = new ArrayList<>();
 
-    // Lotes preparados (solo semielaborados). El stock actual de un semielaborado no se edita a
-    // mano: es la suma de lo que queda en los lotes vigentes (ver actualizarStockDesdeExistencias).
     @Builder.Default
     @OneToMany(mappedBy = "semielaborado", cascade = CascadeType.ALL, orphanRemoval = true)
     @EqualsAndHashCode.Exclude
@@ -54,8 +48,6 @@ public class ArticuloManufacturado extends Articulo{
         return stockActual - stockReservado;
     }
 
-    // Semielaborado: su propio stock (lotes vigentes). Plato final: alcanza si alcanza cada
-    // componente de la receta; un plato sin receta cargada no controla stock (siempre hay).
     @Override
     public boolean hayStockPara(double cantidad) {
         if (Boolean.TRUE.equals(esSemielaborado)) {
@@ -66,9 +58,6 @@ public class ArticuloManufacturado extends Articulo{
                 .allMatch(d -> d.getComponente() != null && d.getComponente().hayStockPara(d.getCantidad() * cantidad));
     }
 
-    // Recalcula stockActual como la suma de lo que queda en los lotes vigentes (no vencidos ni
-    // descartados). Se llama antes de reservar/confirmar y cada vez que cambian los lotes, así un
-    // lote que venció deja de contar aunque nadie lo haya tocado.
     public void actualizarStockDesdeExistencias(LocalDate hoy) {
         if (!Boolean.TRUE.equals(esSemielaborado)) return;
         if (existencias == null) {
@@ -80,7 +69,6 @@ public class ArticuloManufacturado extends Articulo{
                 .sum();
     }
 
-    // Descuenta de los lotes vigentes, primero el que vence antes (y entre iguales, el más viejo).
     private void consumirDeExistencias(double cantidadBase, LocalDate hoy) {
         double restante = cantidadBase;
         List<ExistenciaSemielaborado> vigentes = (existencias == null ? List.<ExistenciaSemielaborado>of() : existencias).stream()
@@ -161,9 +149,6 @@ public class ArticuloManufacturado extends Articulo{
         }
     }
 
-    // Semielaborado: se comporta como un ArticuloInsumo (ajusta su propio stock).
-    // Plato final: cascada a cada componente de la receta, que resuelve polimórficamente
-    // a un insumo o a otro semielaborado (y ahí termina la cascada, no sigue bajando).
     public void reservarStock(double cantidad, String articuloPadreNombre) {
         if (Boolean.TRUE.equals(esSemielaborado)) {
             double cantidadBase = convertirACantidadBase(cantidad);

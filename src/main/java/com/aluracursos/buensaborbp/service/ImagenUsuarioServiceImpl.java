@@ -29,18 +29,17 @@ public class ImagenUsuarioServiceImpl extends BaseServiceImpl<ImagenUsuario, Lon
         this.cloudinary = cloudinary;
     }
 
+    // Método para subir foto perfil
     @Override
     @Transactional
     public ImagenUsuarioResponse subirFotoPerfil(MultipartFile archivo) {
         try {
-            // 1. Subir a la carpeta 'usuarios'
             Map uploadResult = cloudinary.uploader().upload(archivo.getBytes(),
                     ObjectUtils.asMap("folder", "buensabor/usuarios"));
 
             String url = uploadResult.get("url").toString();
             String publicId = uploadResult.get("public_id").toString();
 
-            // 2. Creamos la entidad
             ImagenUsuario nueva = ImagenUsuario.builder()
                     .urlImagen(url)
                     .denominacion(publicId)
@@ -53,6 +52,7 @@ public class ImagenUsuarioServiceImpl extends BaseServiceImpl<ImagenUsuario, Lon
         }
     }
 
+    // Método para eliminar foto perfil
     @Override
     @Transactional
     public void eliminarFotoPerfil(Long id) {
@@ -60,9 +60,7 @@ public class ImagenUsuarioServiceImpl extends BaseServiceImpl<ImagenUsuario, Lon
                 .orElseThrow(() -> new EntityNotFoundException("Imagen de usuario no encontrada"));
 
         try {
-            // Borramos de la nube
             cloudinary.uploader().destroy(img.getDenominacion(), ObjectUtils.emptyMap());
-            // Borramos de la BD
             repository.delete(img);
         } catch (IOException e) {
             throw new RuntimeException("Error al eliminar la foto de perfil en la nube");

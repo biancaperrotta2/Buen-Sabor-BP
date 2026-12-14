@@ -15,8 +15,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-// "Mi perfil" del usuario logueado (cliente o empleado): siempre sobre la propia cuenta, el id
-// sale del token y nunca de la URL.
 @RestController
 @RequestMapping("/perfil")
 @RequiredArgsConstructor
@@ -48,7 +46,6 @@ public class PerfilController {
         return ResponseEntity.ok(perfilService.cambiarEmail(usuario.getId_usuario(), request));
     }
 
-    // Baja lógica de la propia cuenta (no del administrador). Después el token deja de valer.
     @PostMapping("/eliminar")
     public ResponseEntity<Void> eliminarCuenta(@AuthenticationPrincipal Usuario usuario,
                                                @RequestBody PerfilDtos.EliminarCuentaRequest request) {

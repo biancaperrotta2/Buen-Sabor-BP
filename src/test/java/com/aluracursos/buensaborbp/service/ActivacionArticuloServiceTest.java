@@ -22,7 +22,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-// Desactivar / Activar productos e insumos: solo el flag activo, y no si está en un combo activo.
 @ExtendWith(MockitoExtension.class)
 class ActivacionArticuloServiceTest {
 

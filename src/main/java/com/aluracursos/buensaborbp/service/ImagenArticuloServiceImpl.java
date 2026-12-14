@@ -29,23 +29,20 @@ public class ImagenArticuloServiceImpl extends BaseServiceImpl<ImagenArticulo, L
         this.cloudinary = cloudinary;
     }
 
+    // Método para subir imagen
     @Override
     @Transactional
     public ImagenArticuloResponse subirImagen(MultipartFile archivo) {
         try {
-            // 1. Subir a Cloudinary
-            // Map.of() es cómodo para pasar opciones como la carpeta
             Map uploadResult = cloudinary.uploader().upload(archivo.getBytes(), 
                 ObjectUtils.asMap("folder", "buensabor/articulos"));
 
-            // 2. Extraer los datos que nos devuelve la nube
             String url = uploadResult.get("url").toString();
-            String publicId = uploadResult.get("public_id").toString(); // Importante para borrarla después
+            String publicId = uploadResult.get("public_id").toString();
 
-            // 3. Guardar en nuestra BD
             ImagenArticulo nueva = ImagenArticulo.builder()
                 .urlImagen(url)
-                .denominacion(publicId) // Usamos el public_id como nombre para poder borrarla luego
+                .denominacion(publicId)
                 .build();
 
             return mapper.toResponse(repository.save(nueva));
@@ -55,6 +52,7 @@ public class ImagenArticuloServiceImpl extends BaseServiceImpl<ImagenArticulo, L
         }
     }
 
+    // Método para eliminar imagen
     @Override
     @Transactional
     public void eliminarImagen(Long id) {
@@ -62,10 +60,8 @@ public class ImagenArticuloServiceImpl extends BaseServiceImpl<ImagenArticulo, L
             .orElseThrow(() -> new EntityNotFoundException("Imagen no encontrada"));
 
         try {
-            // Borrar de Cloudinary usando el publicId que guardamos en 'name'
             cloudinary.uploader().destroy(img.getDenominacion(), ObjectUtils.emptyMap());
             
-            // Borrar de nuestra BD
             repository.delete(img);
         } catch (IOException e) {
             throw new RuntimeException("Error al eliminar imagen en Cloudinary");

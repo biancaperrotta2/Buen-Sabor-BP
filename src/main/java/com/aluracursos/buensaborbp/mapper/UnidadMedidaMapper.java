@@ -13,6 +13,6 @@ public interface UnidadMedidaMapper {
 
     UnidadMedida toEntity(UnidadMedidaRequest request);
 
-    List<UnidadMedidaResponse> toResponseList(List<UnidadMedida> entities); // devuelve la lista de las unidades de medida disponibles: kg,lt,gr...
+    List<UnidadMedidaResponse> toResponseList(List<UnidadMedida> entities);
 
 }

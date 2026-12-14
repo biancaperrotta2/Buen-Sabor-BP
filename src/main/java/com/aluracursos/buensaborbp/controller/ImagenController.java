@@ -17,11 +17,9 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.util.Set;
 
-// Sube la foto a Cloudinary y devuelve su URL; el admin la asocia al producto al guardarlo.
 @RestController
 @RequestMapping("/imagenes")
 @RequiredArgsConstructor
-// El cocinero también sube fotos (de semielaborados y productos).
 @PreAuthorize("hasAnyRole('ADMIN','COCINERO')")
 public class ImagenController {
 

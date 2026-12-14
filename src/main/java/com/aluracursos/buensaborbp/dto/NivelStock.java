@@ -6,19 +6,11 @@ import com.aluracursos.buensaborbp.entity.ArticuloManufacturado;
 import com.aluracursos.buensaborbp.entity.ArticuloManufacturadoDetalle;
 import org.hibernate.Hibernate;
 
-// "Disponibilidad" con colores (enunciado, tablas de Catálogo, Semielaborados e Insumos; también
-// el gráfico de Stock del panel). Regla elegida por la usuaria el 2026-11-29, proporcional al
-// rango entre mínimo y máximo (la anterior, "30 unidades sobre el mínimo", medía en kilos/litros
-// y dejaba casi todo en amarillo):
-// - AGOTADO (rojo): el stock está en el mínimo o por debajo.
-// - ULTIMAS (amarillo): está en el primer cuarto entre mínimo y máximo.
-// - SUFICIENTE (verde): de ahí para arriba.
 public enum NivelStock {
     SUFICIENTE,
     ULTIMAS,
     AGOTADO;
 
-    // Qué parte del rango mínimo→máximo cuenta como "últimas unidades".
     private static final double FRACCION_ULTIMAS = 0.25;
 
     public static NivelStock de(Double stockActual, Double stockMinimo, Double stockMaximo) {
@@ -27,7 +19,6 @@ public enum NivelStock {
         if (actual <= minimo) {
             return AGOTADO;
         }
-        // Sin un máximo mayor al mínimo no hay rango para medir: alcanza con superar el mínimo.
         if (stockMaximo == null || stockMaximo <= minimo) {
             return SUFICIENTE;
         }
@@ -35,9 +26,6 @@ public enum NivelStock {
         return actual < limiteUltimas ? ULTIMAS : SUFICIENTE;
     }
 
-    // Un producto del catálogo no tiene stock propio: su color es el del peor ingrediente
-    // (insumo o semielaborado) de la receta, y rojo si no alcanza para preparar ni uno.
-    // null = no tiene receta cargada, así que no controla stock ("Sin receta").
     public static NivelStock deProducto(ArticuloManufacturado producto) {
         if (Boolean.TRUE.equals(producto.getEsSemielaborado())) {
             producto.actualizarStockDesdeExistencias(java.time.LocalDate.now());
@@ -46,7 +34,6 @@ public enum NivelStock {
         if (producto.getArticuloManufacturadoDetalles() == null || producto.getArticuloManufacturadoDetalles().isEmpty()) {
             return null;
         }
-        // Primero: ¿alcanza para hacer uno? (además refresca el stock de los semielaborados).
         if (!producto.hayStockPara(1)) {
             return AGOTADO;
         }

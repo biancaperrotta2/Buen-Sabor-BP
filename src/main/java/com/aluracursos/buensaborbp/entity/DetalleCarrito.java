@@ -29,9 +29,6 @@ public class DetalleCarrito {
     @JoinColumn(name = "articulo_id", nullable = false)
     private Articulo articulo;
 
-    // No es un campo persistido (la clase usa field-access, @Id está en un field): a
-    // diferencia de DetallePedido, que congela el precio al momento de comprar, el carrito
-    // debe reflejar siempre el precio vigente del artículo, así que se calcula al vuelo.
     public BigDecimal getSubtotal() {
         if (articulo == null || articulo.getPrecioVenta() == null || cantidad == null) {
             return BigDecimal.ZERO;

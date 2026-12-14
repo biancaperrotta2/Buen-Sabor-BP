@@ -23,9 +23,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-// Compras a proveedores con varios insumos. Cada renglón se carga como una existencia normal
-// (ExistenciaInsumoService: suma stock y actualiza costos); si un renglón falla, no se guarda
-// nada de la compra (todo va en una sola transacción).
 @Service
 public class CompraService {
 
@@ -37,16 +34,19 @@ public class CompraService {
         this.existenciaService = existenciaService;
     }
 
+    // Método para listar compras
     @Transactional(readOnly = true)
     public List<CompraResponse> listar() {
         return compraRepository.findAllByOrderByFechaDescIdDesc().stream().map(this::aResponse).toList();
     }
 
+    // Método para obtener compra
     @Transactional(readOnly = true)
     public CompraResponse obtener(Long id) {
         return aResponse(buscar(id));
     }
 
+    // Método para registrar compra
     @Transactional
     public CompraResponse registrar(CompraRequest request) {
         LocalDate fecha = request.fecha() != null ? request.fecha() : LocalDate.now();

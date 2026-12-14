@@ -36,6 +36,7 @@ public class CarritoServiceImpl implements CarritoService {
         this.carritoMapper = carritoMapper;
     }
 
+    // Método para obtener mi carrito
     @Override
     @Transactional(readOnly = true)
     public CarritoResponse obtenerMiCarrito(Long clienteId) {
@@ -44,16 +45,13 @@ public class CarritoServiceImpl implements CarritoService {
                 .orElseGet(() -> new CarritoResponse(List.of(), BigDecimal.ZERO));
     }
 
+    // Método para agregar item
     @Override
     @Transactional
     public CarritoResponse agregarItem(Long clienteId, AgregarItemCarritoRequest request) {
         Articulo articulo = articuloRepository.findById(request.idArticulo())
                 .orElseThrow(() -> new EntityNotFoundException("Artículo no encontrado"));
 
-        // Nota: no se valida articulo.getEsVendible() acá porque ningún mapper/service de
-        // ArticuloManufacturado lo setea al crear (solo ArticuloInsumoMapper lo toca, y para
-        // insumos) — en la data real queda null aun en platos vendibles. "activo" es el único
-        // criterio de disponibilidad que el resto de la app usa de forma consistente (getActivos()).
         if (!Boolean.TRUE.equals(articulo.getActivo())) {
             throw new IllegalStateException("El artículo no está disponible para la venta");
         }
@@ -83,6 +81,7 @@ public class CarritoServiceImpl implements CarritoService {
         return carritoMapper.toResponse(carritoRepository.save(carrito));
     }
 
+    // Método para actualizar cantidad
     @Override
     @Transactional
     public CarritoResponse actualizarCantidad(Long clienteId, Long idArticulo, int cantidad) {
@@ -99,6 +98,7 @@ public class CarritoServiceImpl implements CarritoService {
         return carritoMapper.toResponse(carritoRepository.save(carrito));
     }
 
+    // Método para eliminar item
     @Override
     @Transactional
     public CarritoResponse eliminarItem(Long clienteId, Long idArticulo) {
@@ -113,6 +113,7 @@ public class CarritoServiceImpl implements CarritoService {
         return carritoMapper.toResponse(carritoRepository.save(carrito));
     }
 
+    // Método para vaciar carrito
     @Override
     @Transactional
     public void vaciarCarrito(Long clienteId) {

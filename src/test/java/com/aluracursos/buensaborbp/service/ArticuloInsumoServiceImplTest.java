@@ -35,13 +35,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.*;
 
-// Cubre la capa de servicio de ArticuloInsumo: los "puentes" de stock que llama PedidoServiceImpl
-// (reservar/liberar/confirmar) y el alta/edición, que fue el foco del bloque 2 de bugs de esta
-// sesión (margen/precio de venta, categoría obligatoria). Como el mapper es una interfaz MapStruct
-// generada en compilación, acá se mockea y se stubea `toEntity` replicando su mapeo real
-// (ver ArticuloInsumoMapper: nombre<-denominacion, precioCosto<-precioCompra, y el resto
-// auto-mapeado por coincidencia de nombre) para que el service tenga una entidad real con la que
-// trabajar, igual que en producción.
 @ExtendWith(MockitoExtension.class)
 class ArticuloInsumoServiceImplTest {
 
@@ -217,7 +210,7 @@ class ArticuloInsumoServiceImplTest {
             verify(articuloInsumoRepository).save(captor.capture());
             ArticuloInsumo guardado = captor.getValue();
             assertThat(guardado.getCategoria()).isSameAs(categoria);
-            assertThat(guardado.getPrecioVenta()).isEqualByComparingTo("150"); // 100 * 1.5
+            assertThat(guardado.getPrecioVenta()).isEqualByComparingTo("150");
         }
 
         @Test
@@ -236,7 +229,6 @@ class ArticuloInsumoServiceImplTest {
         @DisplayName("El stock ingresado se interpreta en la unidad elegida y se guarda en la unidad base")
         void convierteStockSegunLaUnidadElegida() {
             when(categoriaRepository.findById(5L)).thenReturn(Optional.of(Categoria.builder().build()));
-            // 1850 gramos de stock inicial.
             ArticuloInsumoRequest conGramos = new ArticuloInsumoRequest(
                     "Queso rallado", BigDecimal.TEN, BigDecimal.valueOf(20), null, 1850.0, 100.0, 5000.0, false,
                     null, new UnidadMedidaRequest("Gramos", "gr"), new CategoriaRequest("Bebidas", 5L));
@@ -245,7 +237,7 @@ class ArticuloInsumoServiceImplTest {
 
             ArgumentCaptor<ArticuloInsumo> captor = ArgumentCaptor.forClass(ArticuloInsumo.class);
             verify(articuloInsumoRepository).save(captor.capture());
-            assertThat(captor.getValue().getStockActual()).isEqualTo(1.85); // 1850 gr = 1.85 kg (base)
+            assertThat(captor.getValue().getStockActual()).isEqualTo(1.85);
         }
     }
 
@@ -263,12 +255,12 @@ class ArticuloInsumoServiceImplTest {
         @Test
         @DisplayName("Actualiza el stockActual/Minimo/Maximo con los valores del request")
         void actualizaStock() {
-            ArticuloInsumo existente = insumoExistente(); // unidad UNIDAD, factor 1 => sin conversión
+            ArticuloInsumo existente = insumoExistente();
             existente.setStockActual(37.0);
             when(articuloInsumoRepository.findById(1L)).thenReturn(Optional.of(existente));
             when(categoriaRepository.findById(5L)).thenReturn(Optional.of(Categoria.builder().build()));
 
-            service.update(1L, requestValido()); // stockActual=10, stockMinimo=2, stockMaximo=50
+            service.update(1L, requestValido());
 
             assertThat(existente.getStockActual()).isEqualTo(10.0);
             assertThat(existente.getStockMinimo()).isEqualTo(2.0);
@@ -278,7 +270,7 @@ class ArticuloInsumoServiceImplTest {
         @Test
         @DisplayName("Actualiza la unidad de medida cuando el request la trae")
         void actualizaUnidadDeMedida() {
-            ArticuloInsumo existente = insumoExistente(); // arranca en UNIDAD
+            ArticuloInsumo existente = insumoExistente();
             when(articuloInsumoRepository.findById(1L)).thenReturn(Optional.of(existente));
             when(categoriaRepository.findById(5L)).thenReturn(Optional.of(Categoria.builder().build()));
             ArticuloInsumoRequest conKilos = new ArticuloInsumoRequest(
@@ -293,10 +285,9 @@ class ArticuloInsumoServiceImplTest {
         @Test
         @DisplayName("El stock del request se interpreta en la unidad que trae el request (ej. Gramos) y se guarda en la unidad base")
         void convierteStockSegunLaUnidadDelRequest() {
-            ArticuloInsumo existente = insumoExistente(); // arranca en UNIDAD, stockActual 10
+            ArticuloInsumo existente = insumoExistente();
             when(articuloInsumoRepository.findById(1L)).thenReturn(Optional.of(existente));
             when(categoriaRepository.findById(5L)).thenReturn(Optional.of(Categoria.builder().build()));
-            // El admin cambió la unidad a Gramos y tipeó 1850 (gramos) como stock actual.
             ArticuloInsumoRequest conGramos = new ArticuloInsumoRequest(
                     "Coca", BigDecimal.TEN, BigDecimal.valueOf(20), null, 1850.0, 100.0, 5000.0, false,
                     null, new UnidadMedidaRequest("Gramos", "gr"), new CategoriaRequest("Bebidas", 5L));
@@ -304,7 +295,7 @@ class ArticuloInsumoServiceImplTest {
             service.update(1L, conGramos);
 
             assertThat(existente.getUnidadMedidaEnum()).isEqualTo(UnidadMedidaEnum.GR);
-            assertThat(existente.getStockActual()).isEqualTo(1.85); // 1850 gr = 1.85 kg (unidad base)
+            assertThat(existente.getStockActual()).isEqualTo(1.85);
             assertThat(existente.getStockMinimo()).isEqualTo(0.1);
             assertThat(existente.getStockMaximo()).isEqualTo(5.0);
         }
@@ -340,8 +331,6 @@ class ArticuloInsumoServiceImplTest {
         }
     }
 
-    // Cambiar la unidad de un insumo convierte las cantidades de las recetas que lo usan, para
-    // que sigan representando lo mismo (si no, "250" gramos pasaría a leerse como 250 kilos).
     @Nested
     @DisplayName("update: cambio de unidad con recetas que usan el insumo")
     class CambioDeUnidadConRecetas {
@@ -451,7 +440,6 @@ class ArticuloInsumoServiceImplTest {
         }
     }
 
-    // Insumos que se venden directo en el menú (ej. una gaseosa): "¿Es para elaborar?" destildado.
     @Nested
     @DisplayName("Venta directa en el menú")
     class VentaDirecta {

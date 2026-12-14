@@ -37,22 +37,18 @@ public class FacturaController {
         return ResponseEntity.ok(facturaService.buscarDetalleFactura(id));
     }
 
-    // El propio cliente puede ver la factura de un pedido suyo (p. ej. para descargarla).
     @GetMapping("/pedido/{pedidoId}")
     @PreAuthorize("hasAnyRole('ADMIN','CAJERO') or @pedidoSecurity.esDelCliente(authentication, #pedidoId)")
     public ResponseEntity<FacturaFullResponse> buscarPorPedido(@PathVariable Long pedidoId) {
         return ResponseEntity.ok(facturaService.buscarPorPedidoId(pedidoId));
     }
 
-    // Generación manual (fuera del flujo automático al marcar un pedido ENTREGADO+PAGADO),
-    // para casos de caja donde se necesite emitir la factura antes.
     @PostMapping("/pedido/{pedidoId}")
     @PreAuthorize("hasAnyRole('ADMIN','CAJERO')")
     public ResponseEntity<FacturaFullResponse> generarDesdePedido(@PathVariable Long pedidoId) {
         return ResponseEntity.status(HttpStatus.CREATED).body(facturaService.generarFacturaDesdePedido(pedidoId));
     }
 
-    // Previsualización en HTML (Diálogo Factura / Diálogo Órdenes | Pestaña Factura).
     @GetMapping(value = "/{id}/preview", produces = MediaType.TEXT_HTML_VALUE)
     @PreAuthorize("hasAnyRole('ADMIN','CAJERO')")
     public ResponseEntity<String> previsualizar(@PathVariable Long id) {
@@ -67,7 +63,6 @@ public class FacturaController {
         return pdfComoRespuesta(factura);
     }
 
-    // Para el botón "Ver factura" del cliente en Mis Órdenes: abre el PDF en una pestaña nueva.
     @GetMapping(value = "/pedido/{pedidoId}/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
     @PreAuthorize("hasAnyRole('ADMIN','CAJERO') or @pedidoSecurity.esDelCliente(authentication, #pedidoId)")
     public ResponseEntity<byte[]> descargarPdfPorPedido(@PathVariable Long pedidoId) {

@@ -13,8 +13,6 @@ import java.util.ArrayList;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// Semáforo de disponibilidad: proporcional al rango mínimo→máximo, y para un producto el color
-// de su peor ingrediente.
 class NivelStockTest {
 
     @Nested

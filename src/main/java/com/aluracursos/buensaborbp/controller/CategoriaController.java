@@ -28,14 +28,10 @@ public class CategoriaController {
         return ResponseEntity.ok(categoriaService.mostrarCategorias());
     }
 
-    // Para la tabla de admin (búsqueda + paginado + orden). No confundir con /all: ese lo
-    // siguen usando los <select> de categoría de los formularios, que necesitan la lista
-    // completa sin paginar.
     @GetMapping("/admin")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<PageResponse<com.aluracursos.buensaborbp.dto.CategoriaAdminResponse>> listarAdmin(
             @RequestParam(required = false, defaultValue = "") String busqueda,
-            // null = Todas; PRODUCTO = Catálogo; SEMIELABORADO; INSUMO (historia #29).
             @RequestParam(required = false) com.aluracursos.buensaborbp.entity.Enums.TipoCategoria tipo,
             @PageableDefault(size = 10) Pageable pageable) {
         return ResponseEntity.ok(categoriaService.mostrarCategoriasAdmin(busqueda, tipo, pageable));

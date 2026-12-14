@@ -25,7 +25,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 public class CiudadController {
     private final CiudadService ciudadService;
 
-    // GET - Lista todas las ciudades
     @GetMapping("/all")
     public ResponseEntity<List<CiudadResponse>> listarCiudades() {
         List<CiudadResponse> ciudades = ciudadService.getAll();

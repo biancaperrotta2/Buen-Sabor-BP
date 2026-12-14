@@ -35,12 +35,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-// A diferencia de los otros dos services de artículos, acá crearPromocion/actualizarPromocion
-// arman la entidad con el builder directamente (no vía mapper.toEntity), así que no hace falta
-// stubear un mapeo manual. Se enfoca en lo que agrega esta capa sobre lo que ya prueba
-// PromocionTest (cálculo de precios en la entidad): resolución de categoría/artículos por id,
-// el default de unidad de medida, y sincronizarImagenes (mismo patrón que
-// ArticuloManufacturadoServiceImpl, ver ArticuloManufacturadoServiceImplTest).
 @ExtendWith(MockitoExtension.class)
 class PromocionServiceImplTest {
 
@@ -138,9 +132,9 @@ class PromocionServiceImplTest {
             assertThat(guardada.getCategoria()).isSameAs(categoria);
             assertThat(guardada.getUnidadMedidaEnum()).isEqualTo(UnidadMedidaEnum.UNIDAD);
             assertThat(guardada.getPromocionDetalle()).hasSize(1);
-            assertThat(guardada.getPrecioCosto()).isEqualByComparingTo("6000"); // 2 * 3000
-            assertThat(guardada.getPrecioTotal()).isEqualByComparingTo("16000"); // 2 * 8000
-            assertThat(guardada.getPrecioVenta()).isEqualByComparingTo("14000"); // precio manual, no el de lista
+            assertThat(guardada.getPrecioCosto()).isEqualByComparingTo("6000");
+            assertThat(guardada.getPrecioTotal()).isEqualByComparingTo("16000");
+            assertThat(guardada.getPrecioVenta()).isEqualByComparingTo("14000");
         }
 
         @Test

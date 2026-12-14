@@ -27,7 +27,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
-// Sección "Compras": cada renglón se carga como una existencia normal, asociada a la compra.
 @ExtendWith(MockitoExtension.class)
 class CompraServiceTest {
 
@@ -73,7 +72,7 @@ class CompraServiceTest {
         assertThat(r.observaciones()).isNull();
         assertThat(r.items()).hasSize(2);
         assertThat(r.items().get(0).cantidad()).isEqualTo(5000.0);
-        assertThat(r.total()).isEqualByComparingTo("55000"); // 5 kg × 8000 + 50 × 300
+        assertThat(r.total()).isEqualByComparingTo("55000");
     }
 
     @Test

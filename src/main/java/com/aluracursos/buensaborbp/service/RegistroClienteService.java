@@ -14,9 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
 
-// Autorregistro de clientes (historia #4). El formulario pide "Nombre completo": la primera
-// palabra es el nombre y el resto el apellido. El usuario se arma con la parte del email antes
-// de la @ (con un número si ya existe) y la fecha de nacimiento queda vacía.
 @Service
 @RequiredArgsConstructor
 public class RegistroClienteService {
@@ -26,6 +23,7 @@ public class RegistroClienteService {
     private final PasswordEncoder passwordEncoder;
     private final FirebaseUserMirrorService firebaseUserMirrorService;
 
+    // Método para registrar cliente
     @Transactional
     public ClienteFullResponse registrar(RegistroClienteRequest request) {
         String email = request.email().trim().toLowerCase(Locale.ROOT);
@@ -43,7 +41,6 @@ public class RegistroClienteService {
                 .rol(Rol.CLIENTE)
                 .activo(true)
                 .build();
-        // Cuenta espejo en Firebase con la misma clave (para "¿Olvidaste tu contraseña?").
         cliente.setFirebaseUid(firebaseUserMirrorService.crearEspejo(
                 email, request.password(), cliente.getNombre() + " " + cliente.getApellido()));
         return clienteMapper.toFullResponse(usuarioRepository.save(cliente));

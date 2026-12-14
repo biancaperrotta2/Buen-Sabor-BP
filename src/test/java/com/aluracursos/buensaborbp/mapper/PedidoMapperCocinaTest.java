@@ -18,7 +18,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// Lo que ve el cocinero en cada tarjeta: productos, combos desarmados y aclaraciones.
 class PedidoMapperCocinaTest {
 
     private final PedidoMapper mapper = Mappers.getMapper(PedidoMapper.class);
@@ -64,7 +63,6 @@ class PedidoMapperCocinaTest {
 
         ItemCocinaResponse itemCombo = respuesta.items().get(1);
         assertThat(itemCombo.cantidad()).isEqualTo(2);
-        // 2 combos: las cantidades de adentro se multiplican.
         assertThat(itemCombo.incluye()).extracting(ItemCocinaResponse::nombre, ItemCocinaResponse::cantidad, ItemCocinaResponse::preparacion)
                 .containsExactly(
                         org.assertj.core.groups.Tuple.tuple("Hamburguesa Cheese", 4, "Plancha 4 min por lado"),

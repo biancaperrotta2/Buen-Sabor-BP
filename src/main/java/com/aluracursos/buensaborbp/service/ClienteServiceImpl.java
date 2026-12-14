@@ -49,15 +49,13 @@ public class ClienteServiceImpl extends BaseServiceImpl<Cliente, Long> implement
         this.firebaseUserMirrorService = firebaseUserMirrorService;
     }
 
+    // Método para crear cliente
     @Override
     @Transactional
     public ClienteFullResponse crearCliente(ClienteRequest request) {
         Cliente cliente = clienteMapper.toEntity(request);
-        // El rol nunca lo elige quien se autorregistra; siempre CLIENTE.
         cliente.setRol(Rol.CLIENTE);
         cliente.setPassword(passwordEncoder.encode(request.password()));
-        // Se crea con la contraseña en texto plano (todavía no se guardó nada), para que
-        // exista una cuenta espejo en Firebase con la misma clave que el cliente eligió acá.
         cliente.setFirebaseUid(firebaseUserMirrorService.crearEspejo(
                 request.email(), request.password(), cliente.getNombre() + " " + cliente.getApellido()));
         cliente = clienteRepository.save(cliente);
@@ -65,6 +63,7 @@ public class ClienteServiceImpl extends BaseServiceImpl<Cliente, Long> implement
         return clienteMapper.toFullResponse(cliente);
     }
 
+    // Método para actualizar cliente
     @Override
     @Transactional
     public ClienteFullResponse actualizarCliente(Long id, ClienteRequest request) {
@@ -74,6 +73,7 @@ public class ClienteServiceImpl extends BaseServiceImpl<Cliente, Long> implement
         return clienteMapper.toFullResponse(cliente);
     }
 
+    // Método para buscar cliente id
     @Override
     @Transactional(readOnly = true)
     public ClienteBaseResponse buscarClienteID(Long id) {
@@ -81,6 +81,7 @@ public class ClienteServiceImpl extends BaseServiceImpl<Cliente, Long> implement
         return clienteMapper.toBaseResponse(cliente);
     }
 
+    // Método para mostrar clientes
     @Override
     @Transactional(readOnly = true)
     public PageResponse<ClienteBaseResponse> mostrarClientes(String busqueda, Pageable pageable) {
@@ -88,6 +89,7 @@ public class ClienteServiceImpl extends BaseServiceImpl<Cliente, Long> implement
         return PageResponse.de(clienteRepository.buscar(filtro, pageable), clienteMapper::toBaseResponse);
     }
 
+    // Método para desactivar cliente
     @Override
     @Transactional
     public void desactivarCliente(Long id) {
@@ -104,6 +106,7 @@ public class ClienteServiceImpl extends BaseServiceImpl<Cliente, Long> implement
         clienteRepository.save(cliente);
     }
 
+    // Método para agregar domicilio
     @Override
     @Transactional
     public DomicilioFullResponse agregarDomicilio(Long clienteId, DomicilioRequest request) {
@@ -138,29 +141,27 @@ public class ClienteServiceImpl extends BaseServiceImpl<Cliente, Long> implement
                 .toList());
     }
 
+    // Método para editar domicilio
     @Override
     @Transactional
     public DomicilioFullResponse editarDomicilio(Long clienteId, Long domicilioId, DomicilioRequest request) {
         Domicilio domicilio = domicilioPropio(clienteId, domicilioId);
         Ciudad ciudad = ciudadRepository.findById(request.idCiudad())
                 .orElseThrow(() -> new EntityNotFoundException("La ciudad seleccionada no existe"));
-        // Los pedidos ya hechos guardan su propia copia del texto y las coordenadas, así que
-        // editar la dirección no los cambia.
         domicilioMapper.updateEntityFromDto(request, domicilio);
         domicilio.setCiudad(ciudad);
         return domicilioMapper.toFullResponse(domicilioRepository.save(domicilio));
     }
 
+    // Método para eliminar domicilio
     @Override
     @Transactional
     public void eliminarDomicilio(Long clienteId, Long domicilioId) {
         Domicilio domicilio = domicilioPropio(clienteId, domicilioId);
-        // Baja lógica: los pedidos viejos siguen apuntando a esta fila.
         domicilio.setActivo(false);
         domicilioRepository.save(domicilio);
     }
 
-    // La dirección tiene que ser una de las guardadas (y activas) del cliente: nadie edita la de otro.
     private Domicilio domicilioPropio(Long clienteId, Long domicilioId) {
         Cliente cliente = clienteRepository.findById(clienteId)
                 .orElseThrow(() -> new EntityNotFoundException("Cliente no encontrado"));

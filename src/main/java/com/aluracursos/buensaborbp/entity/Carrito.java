@@ -10,8 +10,6 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
-// Un carrito activo por cliente. Se crea recién cuando agrega el primer ítem
-// (ver CarritoServiceImpl); no existe una fila vacía por cada cliente registrado.
 @Entity
 @Data
 @AllArgsConstructor
